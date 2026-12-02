@@ -3,6 +3,10 @@
   "name": "Sac à dos LED (LOY SPACE)",
   "bluetooth": [
     {
+      "service_uuid": "0000fee7-0000-1000-8000-00805f9b34fb",
+      "connectable": true
+    },
+    {
       "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
       "connectable": true
     }
@@ -23,5 +27,5 @@
     "bleak_retry_connector"
   ],
   "requirements": [],
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
