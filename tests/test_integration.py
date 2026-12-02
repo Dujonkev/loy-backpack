@@ -1,0 +1,115 @@
+"""Tests : config flow, entités, envoi d'une notification (BLE simulé)."""
+
+from unittest.mock import AsyncMock, patch
+
+from homeassistant import config_entries
+from homeassistant.const import CONF_ADDRESS, CONF_NAME
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.loy_backpack import protocol
+from custom_components.loy_backpack.const import DOMAIN
+
+ADDR = "AA:BB:CC:DD:EE:FF"
+
+
+def _info():
+    from bleak.backends.device import BLEDevice
+    from bleak.backends.scanner import AdvertisementData
+    adv = AdvertisementData(
+        local_name="YS5257111003", manufacturer_data={}, service_data={},
+        service_uuids=[], tx_power=None, rssi=-60, platform_data=(),
+    )
+    return BluetoothServiceInfoBleak(
+        name="YS5257111003", address=ADDR, rssi=-60, manufacturer_data={},
+        service_data={}, service_uuids=[], source="local",
+        device=BLEDevice(ADDR, "YS5257111003", None), advertisement=adv,
+        connectable=True, time=0, tx_power=None,
+    )
+
+
+async def test_bluetooth_discovery(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_BLUETOOTH}, data=_info()
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "bluetooth_confirm"
+    with patch("custom_components.loy_backpack.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {CONF_ADDRESS: ADDR, CONF_NAME: "YS5257111003"}
+    assert result["title"] == "Sac LED YS5257111003"
+
+
+async def test_user_no_device(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_devices_found"
+
+
+class FakeClient:
+    def __init__(self):
+        self.is_connected = True
+        self.writes = []
+        self._cb = None
+
+    async def start_notify(self, uuid, cb):
+        self._cb = cb
+
+    async def write_gatt_char(self, uuid, data, response=False):
+        self.writes.append(bytes(data))
+        # ACK OK immédiat
+        self._cb(None, bytearray(bytes.fromhex("aa55ffff07000000818200") + b"\0\0"))
+
+    async def disconnect(self):
+        self.is_connected = False
+
+
+async def test_setup_and_notify(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=ADDR, title="Sac LED YS1",
+        data={CONF_ADDRESS: ADDR, CONF_NAME: "YS1"}, options={"duree": 0},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    reg = er.async_get(hass)
+    ents = {e.entity_id for e in er.async_entries_for_config_entry(reg, entry.entry_id)}
+    print(ents)
+    notify_id = next(e for e in ents if e.startswith("notify."))
+    assert any(e.startswith("button.") for e in ents)
+    assert any(e.startswith("binary_sensor.") for e in ents)
+
+    client = FakeClient()
+    with patch(
+        "custom_components.loy_backpack.device.establish_connection",
+        AsyncMock(return_value=client),
+    ):
+        await hass.services.async_call(
+            "notify", "send_message",
+            {"entity_id": notify_id, "title": "Cosmo Sushi", "message": "Commande prête à récupérer"},
+            blocking=True,
+        )
+        assert client.writes[0] == protocol.READY
+        assert client.writes[-1] == protocol.FINALIZE
+        assert len(client.writes) >= 3
+        n = len(client.writes)
+        await hass.services.async_call(
+            DOMAIN, "afficher_texte",
+            {"entity_id": notify_id, "texte": "Le scooter Steed-e est à 12 % de batterie, pense à le recharger", "couleur": [255, 0, 0]},
+            blocking=True,
+        )
+        assert len(client.writes) - n >= 4  # texte long = pages (GIF léger)
+        await hass.services.async_call(DOMAIN, "afficher_couleur",
+            {"entity_id": notify_id, "couleur": [0, 255, 0]}, blocking=True)
+        button = next(e for e in ents if e.startswith("button."))
+        await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+        assert client.writes[-1] == protocol.CLEAR
+    state = hass.states.get(notify_id)
+    print(state)
+    assert await hass.config_entries.async_unload(entry.entry_id)

@@ -1,0 +1,75 @@
+afficher_texte:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify
+  fields:
+    texte:
+      required: true
+      example: "Commande prête !"
+      selector:
+        text:
+          multiline: true
+    titre:
+      example: "Cosmo Sushi"
+      selector:
+        text:
+    couleur:
+      selector:
+        color_rgb:
+    couleur_fond:
+      selector:
+        color_rgb:
+    duree:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          unit_of_measurement: s
+          mode: box
+    defilement:
+      selector:
+        boolean:
+
+afficher_image:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify
+  fields:
+    chemin:
+      required: true
+      example: "/config/www/sac/logo.gif"
+      selector:
+        text:
+    duree:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          unit_of_measurement: s
+          mode: box
+
+afficher_couleur:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify
+  fields:
+    couleur:
+      required: true
+      selector:
+        color_rgb:
+    duree:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          unit_of_measurement: s
+          mode: box
+
+effacer:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify

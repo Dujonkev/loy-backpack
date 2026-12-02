@@ -1,0 +1,116 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Pick the backpack",
+        "description": "Power the backpack on and close the LOY SPACE app on your phone.",
+        "data": {
+          "address": "Detected backpack"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "LED backpack found",
+        "description": "Add {name} to Home Assistant?"
+      }
+    },
+    "abort": {
+      "already_configured": "This backpack is already configured.",
+      "no_devices_found": "No backpack found over Bluetooth.",
+      "not_supported": "Not a LOY SPACE backpack."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Backpack settings",
+        "data": {
+          "duree": "Notification display time (0 = keep)",
+          "couleur_texte": "Text colour",
+          "couleur_titre": "Title colour"
+        }
+      }
+    }
+  },
+  "entity": {
+    "notify": {
+      "ecran": {
+        "name": "Screen"
+      }
+    },
+    "button": {
+      "effacer": {
+        "name": "Restore animation"
+      }
+    },
+    "binary_sensor": {
+      "a_portee": {
+        "name": "In range"
+      }
+    }
+  },
+  "services": {
+    "afficher_texte": {
+      "name": "Show text",
+      "description": "Show text on the backpack screen (scrolls if too long).",
+      "fields": {
+        "texte": {
+          "name": "Text",
+          "description": "Message to show."
+        },
+        "titre": {
+          "name": "Title",
+          "description": "Small title at the top."
+        },
+        "couleur": {
+          "name": "Colour",
+          "description": "Text colour."
+        },
+        "couleur_fond": {
+          "name": "Background",
+          "description": "Background colour."
+        },
+        "duree": {
+          "name": "Duration",
+          "description": "Seconds before restoring the default animation (0 = keep)."
+        },
+        "defilement": {
+          "name": "Scroll",
+          "description": "Force scrolling text."
+        }
+      }
+    },
+    "afficher_image": {
+      "name": "Show image",
+      "description": "Show an image or animated GIF (resized to 64×64).",
+      "fields": {
+        "chemin": {
+          "name": "Path",
+          "description": "Image file in an allowed folder, e.g. /config/www/…"
+        },
+        "duree": {
+          "name": "Duration",
+          "description": "Seconds before restoring the default animation (0 = keep)."
+        }
+      }
+    },
+    "afficher_couleur": {
+      "name": "Show colour",
+      "description": "Fill the screen with one colour.",
+      "fields": {
+        "couleur": {
+          "name": "Colour",
+          "description": "Screen colour."
+        },
+        "duree": {
+          "name": "Duration",
+          "description": "Seconds before restoring the default animation (0 = keep)."
+        }
+      }
+    },
+    "effacer": {
+      "name": "Restore animation",
+      "description": "Clear the message and restore the backpack's default animation."
+    }
+  }
+}

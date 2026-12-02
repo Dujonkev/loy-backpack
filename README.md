@@ -1,0 +1,94 @@
+# Sac à dos LED (LOY SPACE) pour Home Assistant
+
+Affiche tes notifications Home Assistant sur l'écran 64×64 des sacs à dos LED pilotés par l'appli **LOY SPACE**
+(Nyan Gear, LOY Bags, Gelrova, KWQ, Welaso, HypeBrother… tous fabriqués par Shenzhen Yanse Technology).
+
+Tout passe en Bluetooth local : par l'adaptateur de Home Assistant ou par un proxy Bluetooth ESPHome.
+
+## Ce que tu obtiens
+
+| Entité | Rôle |
+|---|---|
+| `notify.…_ecran` | Chaque notification envoyée s'affiche sur le sac |
+| `button.…_remettre_l_animation` | Efface le message et remet l'animation d'origine |
+| `binary_sensor.…_a_portee` | Allumé quand un adaptateur ou un proxy voit le sac |
+
+Actions supplémentaires : `loy_backpack.afficher_texte`, `loy_backpack.afficher_image`
+(PNG, JPG ou GIF animé), `loy_backpack.afficher_couleur`, `loy_backpack.effacer`.
+
+- Texte court : affiché en grand et centré.
+- Texte long : découpé en pages qui s'enchaînent toutes les 2,5 s (ou texte défilant avec `defilement: true`).
+- Un titre optionnel s'affiche en jaune en haut de l'écran.
+- Les accents français sont pris en charge.
+- Après la durée choisie (30 s par défaut, réglable dans les options), le sac reprend son animation d'origine.
+  Mets `0` pour que le message reste affiché.
+
+## Installation
+
+**HACS** : *HACS → ⋮ → Dépôts personnalisés* → ajoute `https://github.com/Dujonkev/loy-backpack`
+(catégorie *Intégration*), installe, puis redémarre Home Assistant.
+
+**Manuelle** : copie `custom_components/loy_backpack` dans `/config/custom_components/`, puis redémarre.
+
+Ensuite :
+
+1. Allume le sac (batterie branchée) et **ferme l'appli LOY SPACE** : le sac n'accepte qu'une connexion à la fois.
+2. Le sac est normalement découvert tout seul. Sinon, va dans *Paramètres → Appareils et services → Ajouter une intégration → Sac à dos LED*.
+   Son nom Bluetooth commence par « YS ».
+
+## Exemples
+
+```yaml
+# Notification simple
+action: notify.send_message
+target:
+  entity_id: notify.sac_led_ys5257111003_ecran
+data:
+  title: Cosmo Sushi
+  message: Commande prête !
+```
+
+```yaml
+# Texte rouge, défilant, qui reste 2 minutes
+action: loy_backpack.afficher_texte
+target:
+  entity_id: notify.sac_led_ys5257111003_ecran
+data:
+  texte: Scooter à 12 %, pense à le recharger
+  titre: Steed-e
+  couleur: [255, 0, 0]
+  duree: 120
+  defilement: true
+```
+
+```yaml
+# Image ou GIF animé (dossier autorisé, par exemple /config/www)
+action: loy_backpack.afficher_image
+target:
+  entity_id: notify.sac_led_ys5257111003_ecran
+data:
+  chemin: /config/www/sac/logo.gif
+  duree: 0
+```
+
+Automatisation : n'envoyer que quand le sac est à portée.
+
+```yaml
+condition:
+  - condition: state
+    entity_id: binary_sensor.sac_led_ys5257111003_a_portee
+    state: "on"
+```
+
+## Limites connues
+
+- Le sac n'est joignable qu'à portée d'un adaptateur ou d'un proxy Bluetooth : en déplacement, Home Assistant ne le voit pas.
+- La connexion est libérée 20 s après le dernier envoi, pour que l'appli du téléphone puisse reprendre la main.
+- Les paquets font 243 octets. Avec un proxy ESPHome, si l'envoi échoue, vérifie que le proxy est à jour
+  (connexions actives et MTU élevé).
+- Le réglage de la luminosité n'est pas encore connu dans le protocole.
+
+## Remerciements
+
+Protocole Bluetooth décodé par le projet [nyan-led-skills](https://github.com/stared/nyan-led-skills).
+Cette intégration est une implémentation indépendante, sans lien avec le fabricant.

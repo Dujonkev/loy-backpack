@@ -1,0 +1,116 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Choisir le sac",
+        "description": "Allume le sac (batterie branchée) et ferme l'appli LOY SPACE sur ton téléphone.",
+        "data": {
+          "address": "Sac détecté"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Sac LED détecté",
+        "description": "Ajouter {name} à Home Assistant ?"
+      }
+    },
+    "abort": {
+      "already_configured": "Ce sac est déjà configuré.",
+      "no_devices_found": "Aucun sac trouvé en Bluetooth. Allume-le, rapproche-le d'un adaptateur ou d'un proxy Bluetooth et ferme l'appli LOY SPACE.",
+      "not_supported": "Cet appareil n'est pas un sac LOY SPACE."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages du sac",
+        "data": {
+          "duree": "Durée d'affichage d'une notification (0 = reste affichée)",
+          "couleur_texte": "Couleur du texte",
+          "couleur_titre": "Couleur du titre"
+        }
+      }
+    }
+  },
+  "entity": {
+    "notify": {
+      "ecran": {
+        "name": "Écran"
+      }
+    },
+    "button": {
+      "effacer": {
+        "name": "Remettre l'animation"
+      }
+    },
+    "binary_sensor": {
+      "a_portee": {
+        "name": "À portée"
+      }
+    }
+  },
+  "services": {
+    "afficher_texte": {
+      "name": "Afficher un texte",
+      "description": "Affiche un texte sur l'écran du sac (défilant s'il est trop long).",
+      "fields": {
+        "texte": {
+          "name": "Texte",
+          "description": "Le message à afficher."
+        },
+        "titre": {
+          "name": "Titre",
+          "description": "Petit titre en haut de l'écran."
+        },
+        "couleur": {
+          "name": "Couleur",
+          "description": "Couleur du texte."
+        },
+        "couleur_fond": {
+          "name": "Couleur de fond",
+          "description": "Couleur du fond (noir par défaut)."
+        },
+        "duree": {
+          "name": "Durée",
+          "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché). Par défaut : réglage de l'intégration."
+        },
+        "defilement": {
+          "name": "Défilement",
+          "description": "Force le texte défilant (sinon automatique si le texte ne tient pas)."
+        }
+      }
+    },
+    "afficher_image": {
+      "name": "Afficher une image",
+      "description": "Affiche une image ou un GIF animé (redimensionné en 64×64).",
+      "fields": {
+        "chemin": {
+          "name": "Chemin",
+          "description": "Fichier image dans un dossier autorisé, par exemple /config/www/…"
+        },
+        "duree": {
+          "name": "Durée",
+          "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché)."
+        }
+      }
+    },
+    "afficher_couleur": {
+      "name": "Afficher une couleur",
+      "description": "Remplit l'écran d'une couleur unie.",
+      "fields": {
+        "couleur": {
+          "name": "Couleur",
+          "description": "Couleur de l'écran."
+        },
+        "duree": {
+          "name": "Durée",
+          "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché)."
+        }
+      }
+    },
+    "effacer": {
+      "name": "Remettre l'animation",
+      "description": "Efface le message et remet l'animation d'origine du sac."
+    }
+  }
+}
