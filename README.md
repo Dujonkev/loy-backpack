@@ -1,3 +1,5 @@
+<p align="center"><img src="logo.png" width="800" alt="Sac à dos LED pour Home Assistant"></p>
+
 # Sac à dos LED (LOY SPACE) pour Home Assistant
 
 Affiche tes notifications Home Assistant sur l'écran 64×64 des sacs à dos LED pilotés par l'appli **LOY SPACE**
