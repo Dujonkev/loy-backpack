@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import voluptuous as vol
 from bleak.backends.device import BLEDevice
-
 from homeassistant.components import bluetooth
 from homeassistant.components.notify import DOMAIN as NOTIFY_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, service
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import service
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (

@@ -1,0 +1,11 @@
+pytest-homeassistant-custom-component
+# Dépendances des intégrations bluetooth et usb de Home Assistant
+bleak
+bleak-retry-connector
+bluetooth-adapters
+bluetooth-auto-recovery
+bluetooth-data-tools
+dbus-fast
+habluetooth
+aiousbwatcher
+pyserial

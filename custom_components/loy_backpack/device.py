@@ -13,7 +13,6 @@ from bleak_retry_connector import (
     BleakClientWithServiceCache,
     establish_connection,
 )
-
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
 

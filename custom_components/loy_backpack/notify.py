@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from PIL import Image
-
 from homeassistant.components.notify import NotifyEntity, NotifyEntityFeature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from PIL import Image
 
-from . import LoyConfigEntry
+from . import LoyConfigEntry, render
 from .const import (
     CONF_DURATION,
     CONF_TEXT_COLOR,
@@ -22,7 +21,6 @@ from .const import (
 )
 from .device import BackpackError
 from .entity import LoyEntity
-from . import render
 
 
 async def async_setup_entry(
