@@ -94,3 +94,8 @@ condition:
 
 Protocole Bluetooth décodé par le projet [nyan-led-skills](https://github.com/stared/nyan-led-skills).
 Cette intégration est une implémentation indépendante, sans lien avec le fabricant.
+
+## Licence
+
+Code sous licence MIT (voir [LICENSE](LICENSE)).
+La police DejaVu Sans Condensed Bold (`custom_components/loy_backpack/fonts`) est distribuée sous sa propre licence libre : voir [LICENSE-DejaVu.txt](custom_components/loy_backpack/fonts/LICENSE-DejaVu.txt).
