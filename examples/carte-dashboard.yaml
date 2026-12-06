@@ -1,0 +1,51 @@
+# Carte « Sac à dos LED » prête à l'emploi (cartes natives de Home Assistant uniquement).
+# Remplace « ys0000000000 » par l'identifiant de ton sac (visible dans le nom des entités).
+type: vertical-stack
+cards:
+  - type: heading
+    heading: Sac à dos LED
+    icon: mdi:bag-personal
+    badges:
+      - type: entity
+        entity: binary_sensor.ys0000000000_a_portee
+        show_state: true
+  - type: entities
+    entities:
+      - entity: text.ys0000000000_message
+        name: Message (Entrée pour l'afficher, vide = animation)
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: button
+        name: J'arrive
+        icon: mdi:moped
+        tap_action:
+          action: perform-action
+          perform_action: loy_backpack.afficher_texte
+          target:
+            entity_id: notify.ys0000000000_ecran
+          data:
+            texte: J'arrive !
+            couleur: [0, 200, 255]
+            duree: 60
+      - type: button
+        name: Merci
+        icon: mdi:heart
+        tap_action:
+          action: perform-action
+          perform_action: loy_backpack.afficher_texte
+          target:
+            entity_id: notify.ys0000000000_ecran
+          data:
+            texte: Merci !
+            couleur: [255, 80, 120]
+            duree: 60
+      - type: button
+        name: Animation
+        icon: mdi:restore
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ys0000000000_remettre_l_animation

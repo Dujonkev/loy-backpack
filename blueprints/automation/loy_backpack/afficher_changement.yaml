@@ -1,0 +1,101 @@
+blueprint:
+  name: Sac à dos LED – Afficher un changement d'état
+  description: >-
+    Affiche un message sur l'écran du sac quand une entité change d'état
+    (colis livré, porte ouverte, commande prête…). Le message accepte les
+    modèles Jinja, par exemple « {{ trigger.to_state.name }} : {{ trigger.to_state.state }} ».
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/loy-backpack/blob/main/blueprints/automation/loy_backpack/afficher_changement.yaml
+  homeassistant:
+    min_version: 2025.6.0
+  input:
+    watched:
+      name: Entité à surveiller
+      selector:
+        entity:
+          multiple: true
+    to_state:
+      name: Seulement vers cet état (facultatif)
+      description: Ex. « on », « open », « home ». Vide = à chaque changement.
+      default: ""
+      selector:
+        text: {}
+    screen:
+      name: Écran du sac
+      selector:
+        entity:
+          filter:
+            - integration: loy_backpack
+              domain: notify
+    title:
+      name: Titre (facultatif)
+      default: ""
+      selector:
+        text: {}
+    message:
+      name: Message
+      default: "{{ trigger.to_state.name }} : {{ trigger.to_state.state }}"
+      selector:
+        text:
+          multiline: true
+    color:
+      name: Couleur du texte
+      default: [255, 255, 255]
+      selector:
+        color_rgb: {}
+    duration:
+      name: Durée d'affichage
+      description: 0 = le message reste affiché jusqu'au suivant.
+      default: 30
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+
+variables:
+  wanted_state: !input to_state
+  title_text: !input title
+
+triggers:
+  - trigger: state
+    entity_id: !input watched
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.from_state is not none and trigger.from_state.state != trigger.to_state.state
+         and (wanted_state | trim == '' or trigger.to_state.state == wanted_state | trim) }}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ title_text | trim != '' }}"
+    then:
+      - action: loy_backpack.afficher_texte
+        target:
+          entity_id: !input screen
+        data:
+          titre: !input title
+          texte: !input message
+          couleur: !input color
+          duree: !input duration
+    else:
+      - action: loy_backpack.afficher_texte
+        target:
+          entity_id: !input screen
+        data:
+          texte: !input message
+          couleur: !input color
+          duree: !input duration
+
+mode: queued
+max: 5

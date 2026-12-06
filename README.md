@@ -88,6 +88,79 @@ condition:
 **Paramètres → Appareils et services → Sac à dos LED → ⋮ → Télécharger les diagnostics** :
 état de la connexion, portée, dernier message et dernière annonce Bluetooth (adresse masquée).
 
+## 🎨 Carte prête à l'emploi
+
+Uniquement des cartes natives de Home Assistant : rien à installer. Tableau de bord →
+✏️ **Modifier** → **+ Ajouter une carte** → **Manuel**, puis colle le YAML ci-dessous
+(aussi dans [`examples/carte-dashboard.yaml`](examples/carte-dashboard.yaml)).
+
+<details>
+<summary>Afficher le YAML de la carte</summary>
+
+```yaml
+# Carte « Sac à dos LED » prête à l'emploi (cartes natives de Home Assistant uniquement).
+# Remplace « ys0000000000 » par l'identifiant de ton sac (visible dans le nom des entités).
+type: vertical-stack
+cards:
+  - type: heading
+    heading: Sac à dos LED
+    icon: mdi:bag-personal
+    badges:
+      - type: entity
+        entity: binary_sensor.ys0000000000_a_portee
+        show_state: true
+  - type: entities
+    entities:
+      - entity: text.ys0000000000_message
+        name: Message (Entrée pour l'afficher, vide = animation)
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: button
+        name: J'arrive
+        icon: mdi:moped
+        tap_action:
+          action: perform-action
+          perform_action: loy_backpack.afficher_texte
+          target:
+            entity_id: notify.ys0000000000_ecran
+          data:
+            texte: J'arrive !
+            couleur: [0, 200, 255]
+            duree: 60
+      - type: button
+        name: Merci
+        icon: mdi:heart
+        tap_action:
+          action: perform-action
+          perform_action: loy_backpack.afficher_texte
+          target:
+            entity_id: notify.ys0000000000_ecran
+          data:
+            texte: Merci !
+            couleur: [255, 80, 120]
+            duree: 60
+      - type: button
+        name: Animation
+        icon: mdi:restore
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ys0000000000_remettre_l_animation
+```
+
+</details>
+
+## 🤖 Blueprint : Afficher un changement d'état
+
+[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Floy-backpack%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Floy_backpack%2Fafficher_changement.yaml)
+
+Affiche un message (modèle Jinja, couleur, durée) sur le sac quand une entité change : colis livré, porte ouverte, commande prête… Clique sur le bouton, puis **Paramètres → Automatisations
+et scènes → Blueprints → Afficher un changement d'état** pour créer l'automatisation.
+Fichier : [`blueprints/automation/loy_backpack/afficher_changement.yaml`](blueprints/automation/loy_backpack/afficher_changement.yaml).
+
 ## Limites connues
 
 - Le sac n'est joignable qu'à portée d'un adaptateur ou d'un proxy Bluetooth : en déplacement, Home Assistant ne le voit pas.
