@@ -198,3 +198,24 @@ async def test_errors_are_translated(hass):
         )
     assert err.value.translation_key == "path_not_allowed"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_message_restored_after_restart(hass):
+    """Le dernier message affiché est restauré au démarrage de Home Assistant."""
+    from homeassistant.core import State
+    from pytest_homeassistant_custom_component.common import mock_restore_cache
+
+    er.async_get(hass).async_get_or_create(
+        "text", DOMAIN, f"{ADDR}_message", suggested_object_id="sac_led_message"
+    )
+    mock_restore_cache(hass, [State("text.sac_led_message", "Livraison en cours")])
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=ADDR, title="Sac LED YS1",
+        data={CONF_ADDRESS: ADDR, CONF_NAME: "YS1"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("text.sac_led_message").state == "Livraison en cours"
+    assert entry.runtime_data.last_message == "Livraison en cours"
+    assert await hass.config_entries.async_unload(entry.entry_id)

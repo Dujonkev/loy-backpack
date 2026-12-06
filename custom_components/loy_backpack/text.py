@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from homeassistant.components.text import TextEntity
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import LoyConfigEntry, render
 from .const import (
@@ -31,8 +33,12 @@ async def async_setup_entry(
     async_add_entities([LoyMessageText(entry)])
 
 
-class LoyMessageText(LoyEntity, TextEntity):
-    """Message affiché sur l'écran (vide = animation d'origine)."""
+class LoyMessageText(LoyEntity, TextEntity, RestoreEntity):
+    """Message affiché sur l'écran (vide = animation d'origine).
+
+    Le sac garde son image après un redémarrage de Home Assistant : le dernier
+    message est donc restauré pour que l'entité reflète ce qui est affiché.
+    """
 
     _attr_native_min = 0
     _attr_native_max = 255
@@ -40,6 +46,14 @@ class LoyMessageText(LoyEntity, TextEntity):
     def __init__(self, entry: LoyConfigEntry) -> None:
         super().__init__(entry.runtime_data, "message")
         self._entry = entry
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self.backpack.last_message is not None:
+            return
+        last = await self.async_get_last_state()
+        if last is not None and last.state not in ("", STATE_UNKNOWN, STATE_UNAVAILABLE):
+            self.backpack.last_message = last.state
 
     @property
     def native_value(self) -> str:
