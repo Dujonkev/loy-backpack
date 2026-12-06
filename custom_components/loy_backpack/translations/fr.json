@@ -117,5 +117,16 @@
       "name": "Remettre l'animation",
       "description": "Efface le message et remet l'animation d'origine du sac."
     }
+  },
+  "exceptions": {
+    "communication_error": {
+      "message": "Communication avec le sac impossible : {error}"
+    },
+    "invalid_content": {
+      "message": "Contenu impossible à afficher sur le sac : {error}"
+    },
+    "path_not_allowed": {
+      "message": "Chemin non autorisé : {path} (ajoute-le à allowlist_external_dirs ou place l'image dans /config/www)"
+    }
   }
 }

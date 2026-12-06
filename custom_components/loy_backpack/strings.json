@@ -117,5 +117,16 @@
       "name": "Restore animation",
       "description": "Clear the message and restore the backpack's default animation."
     }
+  },
+  "exceptions": {
+    "communication_error": {
+      "message": "Cannot communicate with the backpack: {error}"
+    },
+    "invalid_content": {
+      "message": "This content cannot be shown on the backpack: {error}"
+    },
+    "path_not_allowed": {
+      "message": "Path not allowed: {path} (add it to allowlist_external_dirs or put the image in /config/www)"
+    }
   }
 }

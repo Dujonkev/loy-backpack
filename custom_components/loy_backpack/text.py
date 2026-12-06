@@ -15,6 +15,7 @@ from .const import (
     DEFAULT_DURATION,
     DEFAULT_TEXT_COLOR,
     DEFAULT_TITLE_COLOR,
+    DOMAIN,
 )
 from .device import BackpackError
 from .entity import LoyEntity
@@ -59,9 +60,17 @@ class LoyMessageText(LoyEntity, TextEntity):
                     )
                 )
             except ValueError as err:
-                raise ServiceValidationError(str(err)) from err
+                raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_content",
+                translation_placeholders={"error": str(err)},
+            ) from err
             await self.backpack.async_send_gif(
                 gif, options.get(CONF_DURATION, DEFAULT_DURATION), value.strip()
             )
         except BackpackError as err:
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="communication_error",
+                translation_placeholders={"error": str(err)},
+            ) from err

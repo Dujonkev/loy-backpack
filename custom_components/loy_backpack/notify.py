@@ -18,6 +18,7 @@ from .const import (
     DEFAULT_DURATION,
     DEFAULT_TEXT_COLOR,
     DEFAULT_TITLE_COLOR,
+    DOMAIN,
 )
 from .device import BackpackError
 from .entity import LoyEntity
@@ -58,11 +59,19 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
         try:
             gif = await self.hass.async_add_executor_job(job, *args)
         except ValueError as err:
-            raise ServiceValidationError(str(err)) from err
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_content",
+                translation_placeholders={"error": str(err)},
+            ) from err
         try:
             await self.backpack.async_send_gif(gif, duration, label)
         except BackpackError as err:
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="communication_error",
+                translation_placeholders={"error": str(err)},
+            ) from err
 
     # Action standard notify.send_message
     async def async_send_message(self, message: str, title: str | None = None) -> None:
@@ -97,8 +106,9 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
     async def async_show_image(self, chemin: str, duree: float | None = None) -> None:
         if not self.hass.config.is_allowed_path(chemin):
             raise ServiceValidationError(
-                f"Chemin non autorisé : {chemin} (ajoute-le à allowlist_external_dirs "
-                "ou place l'image dans /config/www)"
+                translation_domain=DOMAIN,
+                translation_key="path_not_allowed",
+                translation_placeholders={"path": chemin},
             )
 
         def _load() -> bytes:
@@ -114,4 +124,8 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
         try:
             await self.backpack.async_clear()
         except BackpackError as err:
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="communication_error",
+                translation_placeholders={"error": str(err)},
+            ) from err

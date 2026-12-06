@@ -8,6 +8,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import LoyConfigEntry
+from .const import DOMAIN
 from .device import BackpackError
 from .entity import LoyEntity
 
@@ -27,4 +28,8 @@ class LoyClearButton(LoyEntity, ButtonEntity):
         try:
             await self.backpack.async_clear()
         except BackpackError as err:
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="communication_error",
+                translation_placeholders={"error": str(err)},
+            ) from err
