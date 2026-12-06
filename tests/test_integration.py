@@ -110,6 +110,27 @@ async def test_setup_and_notify(hass):
         button = next(e for e in ents if e.startswith("button."))
         await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
         assert client.writes[-1] == protocol.CLEAR
+
+        # Entité texte : le message tapé s'affiche, vide = animation d'origine.
+        text_id = next(e for e in ents if e.startswith("text."))
+        n = len(client.writes)
+        await hass.services.async_call(
+            "text", "set_value", {"entity_id": text_id, "value": "Bonjour"}, blocking=True
+        )
+        assert client.writes[n] == protocol.READY
+        assert hass.states.get(text_id).state == "Bonjour"
+        await hass.services.async_call(
+            "text", "set_value", {"entity_id": text_id, "value": ""}, blocking=True
+        )
+        assert client.writes[-1] == protocol.CLEAR
+        assert hass.states.get(text_id).state == ""
+
+        from custom_components.loy_backpack.diagnostics import (
+            async_get_config_entry_diagnostics,
+        )
+
+        diag = await async_get_config_entry_diagnostics(hass, entry)
+        assert ADDR not in str(diag)
     state = hass.states.get(notify_id)
     print(state)
     assert await hass.config_entries.async_unload(entry.entry_id)

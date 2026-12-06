@@ -1,13 +1,38 @@
 {
   "entity": {
-    "notify": { "ecran": { "default": "mdi:bag-personal" } },
-    "button": { "effacer": { "default": "mdi:restore" } },
-    "binary_sensor": { "a_portee": { "default": "mdi:bluetooth-connect" } }
+    "notify": {
+      "ecran": {
+        "default": "mdi:bag-personal"
+      }
+    },
+    "button": {
+      "effacer": {
+        "default": "mdi:restore"
+      }
+    },
+    "binary_sensor": {
+      "a_portee": {
+        "default": "mdi:bluetooth-connect"
+      }
+    },
+    "text": {
+      "message": {
+        "default": "mdi:message-text-outline"
+      }
+    }
   },
   "services": {
-    "afficher_texte": { "service": "mdi:message-text" },
-    "afficher_image": { "service": "mdi:image" },
-    "afficher_couleur": { "service": "mdi:palette" },
-    "effacer": { "service": "mdi:restore" }
+    "afficher_texte": {
+      "service": "mdi:message-text"
+    },
+    "afficher_image": {
+      "service": "mdi:image"
+    },
+    "afficher_couleur": {
+      "service": "mdi:palette"
+    },
+    "effacer": {
+      "service": "mdi:restore"
+    }
   }
 }

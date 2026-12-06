@@ -47,6 +47,11 @@
       "a_portee": {
         "name": "In range"
       }
+    },
+    "text": {
+      "message": {
+        "name": "Message"
+      }
     }
   },
   "services": {

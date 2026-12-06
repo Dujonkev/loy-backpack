@@ -47,6 +47,11 @@
       "a_portee": {
         "name": "À portée"
       }
+    },
+    "text": {
+      "message": {
+        "name": "Message"
+      }
     }
   },
   "services": {

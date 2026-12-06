@@ -11,6 +11,8 @@ from . import LoyConfigEntry
 from .device import BackpackError
 from .entity import LoyEntity
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

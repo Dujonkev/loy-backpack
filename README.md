@@ -14,6 +14,7 @@ Tout passe en Bluetooth local : par l'adaptateur de Home Assistant ou par un pro
 | `notify.…_ecran` | Chaque notification envoyée s'affiche sur le sac |
 | `button.…_remettre_l_animation` | Efface le message et remet l'animation d'origine |
 | `binary_sensor.…_a_portee` | Allumé quand un adaptateur ou un proxy voit le sac |
+| `text.…_message` | Tape un message dans le tableau de bord : il s'affiche sur le sac (vide = animation d'origine) |
 
 Actions supplémentaires : `loy_backpack.afficher_texte`, `loy_backpack.afficher_image`
 (PNG, JPG ou GIF animé), `loy_backpack.afficher_couleur`, `loy_backpack.effacer`.
@@ -81,6 +82,11 @@ condition:
     entity_id: binary_sensor.sac_led_ys5257111003_a_portee
     state: "on"
 ```
+
+### Diagnostics
+
+**Paramètres → Appareils et services → Sac à dos LED → ⋮ → Télécharger les diagnostics** :
+état de la connexion, portée, dernier message et dernière annonce Bluetooth (adresse masquée).
 
 ## Limites connues
 

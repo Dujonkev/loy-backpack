@@ -29,7 +29,7 @@ from .const import (
 )
 from .device import LoyBackpack
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NOTIFY]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NOTIFY, Platform.TEXT]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type LoyConfigEntry = ConfigEntry[LoyBackpack]
