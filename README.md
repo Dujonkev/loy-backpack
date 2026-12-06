@@ -100,6 +100,7 @@ Uniquement des cartes natives de Home Assistant : rien à installer. Tableau de 
 ```yaml
 # Carte « Sac à dos LED » prête à l'emploi (cartes natives de Home Assistant uniquement).
 # Remplace « ys0000000000 » par l'identifiant de ton sac (visible dans le nom des entités).
+# Champ « Message » : tape le texte puis Entrée pour l'afficher ; vide = animation d'origine.
 type: vertical-stack
 cards:
   - type: heading
@@ -112,7 +113,7 @@ cards:
   - type: entities
     entities:
       - entity: text.ys0000000000_message
-        name: Message (Entrée pour l'afficher, vide = animation)
+        name: Message
   - type: grid
     columns: 3
     square: false
