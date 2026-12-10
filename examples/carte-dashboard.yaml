@@ -10,6 +10,47 @@ cards:
       - type: entity
         entity: binary_sensor.ys0000000000_a_portee
         show_state: true
+  - type: tile
+    entity: switch.ys0000000000_mode_livraison
+    name: Mode livraison
+    color: deep-orange
+    features_position: inline
+    features:
+      - type: toggle
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: button
+        entity: button.ys0000000000_clignotant_gauche
+        name: Gauche
+        icon: mdi:arrow-left-bold
+        icon_height: 40px
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ys0000000000_clignotant_gauche
+      - type: button
+        entity: button.ys0000000000_feux_de_detresse
+        name: Détresse
+        icon: mdi:hazard-lights
+        icon_height: 40px
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ys0000000000_feux_de_detresse
+      - type: button
+        entity: button.ys0000000000_clignotant_droite
+        name: Droite
+        icon: mdi:arrow-right-bold
+        icon_height: 40px
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ys0000000000_clignotant_droite
   - type: entities
     entities:
       - entity: text.ys0000000000_message
