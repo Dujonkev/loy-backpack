@@ -154,6 +154,41 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
             label=" / ".join(messages),
         )
 
+    async def async_show_weather(
+        self,
+        entite: str | None = None,
+        meteo: str | None = None,
+        temperature: float | None = None,
+        texte: str | None = None,
+        duree: float | None = None,
+    ) -> None:
+        """Pictogramme météo : depuis une entité weather.* ou donné à la main."""
+        if entite:
+            state = self.hass.states.get(entite)
+            if state is None:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="invalid_content",
+                    translation_placeholders={"error": f"{entite} introuvable"},
+                )
+            meteo = meteo or render.HA_CONDITION_TO_KIND.get(state.state, "nuageux")
+            if temperature is None:
+                temperature = state.attributes.get("temperature")
+        if meteo is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_content",
+                translation_placeholders={"error": "indique « entite » ou « meteo »"},
+            )
+        await self._send(
+            render.render_weather,
+            meteo,
+            float(temperature) if temperature is not None else None,
+            texte,
+            duration=duree,
+            label=f"météo {meteo}",
+        )
+
     async def async_clear(self) -> None:
         try:
             await self.backpack.async_clear()

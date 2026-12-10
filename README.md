@@ -100,6 +100,20 @@ data:
   duree_page: 4
 ```
 
+```yaml
+# Météo de Cannes avec pictogramme (soleil, pluie, orage, neige…)
+action: loy_backpack.afficher_meteo
+target:
+  entity_id: notify.sac_led_ys5257111003_ecran
+data:
+  entite: weather.cannes
+  texte: Cannes
+  duree: 30
+```
+
+L'interrupteur **Mode livraison** affiche un sushi avec « Livraison », puis l'heure
+(mise à jour chaque minute), jusqu'à ce que tu le coupes.
+
 Automatisation : n'envoyer que quand le sac est à portée.
 
 ```yaml

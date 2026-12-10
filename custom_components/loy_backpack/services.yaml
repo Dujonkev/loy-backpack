@@ -135,3 +135,39 @@ afficher_rotation:
           max: 86400
           unit_of_measurement: s
           mode: box
+
+afficher_meteo:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify
+  fields:
+    entite:
+      example: weather.cannes
+      selector:
+        entity:
+          domain: weather
+    meteo:
+      selector:
+        select:
+          translation_key: meteo
+          options: [soleil, nuageux, pluie, orage, neige, brouillard, nuit]
+    temperature:
+      selector:
+        number:
+          min: -30
+          max: 50
+          step: 0.5
+          unit_of_measurement: °C
+          mode: box
+    texte:
+      example: Cannes
+      selector:
+        text:
+    duree:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          unit_of_measurement: s
+          mode: box

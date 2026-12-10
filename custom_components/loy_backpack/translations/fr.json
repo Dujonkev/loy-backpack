@@ -61,6 +61,11 @@
       "message": {
         "name": "Message"
       }
+    },
+    "switch": {
+      "mode_livraison": {
+        "name": "Mode livraison"
+      }
     }
   },
   "services": {
@@ -169,6 +174,32 @@
           "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché)."
         }
       }
+    },
+    "afficher_meteo": {
+      "name": "Afficher la météo",
+      "description": "Pictogramme météo et température sur l'écran, depuis une entité météo ou donnés à la main.",
+      "fields": {
+        "entite": {
+          "name": "Entité météo",
+          "description": "Une entité weather.* : son état et sa température sont utilisés."
+        },
+        "meteo": {
+          "name": "Météo",
+          "description": "Choisie à la main (remplace celle de l'entité)."
+        },
+        "temperature": {
+          "name": "Température",
+          "description": "En °C."
+        },
+        "texte": {
+          "name": "Texte",
+          "description": "Petit texte sous la température (ex. la ville)."
+        },
+        "duree": {
+          "name": "Durée",
+          "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -188,6 +219,17 @@
         "gauche": "Gauche",
         "droite": "Droite",
         "detresse": "Détresse (les deux)"
+      }
+    },
+    "meteo": {
+      "options": {
+        "soleil": "Soleil",
+        "nuageux": "Nuageux",
+        "pluie": "Pluie",
+        "orage": "Orage",
+        "neige": "Neige",
+        "brouillard": "Brouillard",
+        "nuit": "Nuit claire"
       }
     }
   }

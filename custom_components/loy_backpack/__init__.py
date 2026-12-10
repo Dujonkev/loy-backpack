@@ -18,12 +18,15 @@ from .const import (
     ATTR_COLOR,
     ATTR_DIRECTION,
     ATTR_DURATION,
+    ATTR_ENTITY,
     ATTR_MESSAGES,
     ATTR_PAGE_DURATION,
     ATTR_PATH,
     ATTR_SCROLL,
+    ATTR_TEMPERATURE,
     ATTR_TEXT,
     ATTR_TITLE,
+    ATTR_WEATHER,
     DOMAIN,
     SERVICE_CLEAR,
     SERVICE_ROTATION,
@@ -31,11 +34,18 @@ from .const import (
     SERVICE_SHOW_IMAGE,
     SERVICE_SHOW_TEXT,
     SERVICE_TURN_SIGNAL,
+    SERVICE_WEATHER,
 )
 from .device import LoyBackpack
-from .render import SIGNAL_DIRECTIONS
+from .render import SIGNAL_DIRECTIONS, WEATHER_KINDS
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NOTIFY, Platform.TEXT]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.NOTIFY,
+    Platform.SWITCH,
+    Platform.TEXT,
+]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type LoyConfigEntry = ConfigEntry[LoyBackpack]
@@ -116,6 +126,20 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             ),
             vol.Optional(ATTR_COLOR): _RGB,
             vol.Optional(ATTR_BACKGROUND): _RGB,
+            vol.Optional(ATTR_DURATION): _DURATION,
+        },
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_WEATHER,
+        entity_domain=NOTIFY_DOMAIN,
+        func="async_show_weather",
+        schema={
+            vol.Optional(ATTR_ENTITY): cv.entity_id,
+            vol.Optional(ATTR_WEATHER): vol.In(WEATHER_KINDS),
+            vol.Optional(ATTR_TEMPERATURE): vol.Coerce(float),
+            vol.Optional(ATTR_TEXT): cv.string,
             vol.Optional(ATTR_DURATION): _DURATION,
         },
     )

@@ -36,6 +36,10 @@ SERVICE_SHOW_COLOR = "afficher_couleur"
 SERVICE_CLEAR = "effacer"
 SERVICE_TURN_SIGNAL = "clignotant"
 SERVICE_ROTATION = "afficher_rotation"
+SERVICE_WEATHER = "afficher_meteo"
+ATTR_WEATHER = "meteo"
+ATTR_ENTITY = "entite"
+ATTR_TEMPERATURE = "temperature"
 
 # Clignotant : s'arrête tout seul (au cas où on oublie de l'éteindre).
 DEFAULT_SIGNAL_DURATION = 20

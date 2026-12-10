@@ -366,3 +366,124 @@ def render_rotation(
     if len(gif) > MAX_GIF_BYTES:
         raise ValueError("Trop de messages pour l'écran du sac")
     return gif
+
+
+# --- Pictogrammes : sushi (mode livraison) et météo -----------------------------
+
+WEATHER_KINDS = ("soleil", "nuageux", "pluie", "orage", "neige", "brouillard", "nuit")
+
+# États « weather.* » de Home Assistant → pictogramme.
+HA_CONDITION_TO_KIND = {
+    "sunny": "soleil",
+    "clear-night": "nuit",
+    "partlycloudy": "nuageux",
+    "cloudy": "nuageux",
+    "rainy": "pluie",
+    "pouring": "pluie",
+    "lightning": "orage",
+    "lightning-rainy": "orage",
+    "snowy": "neige",
+    "snowy-rainy": "neige",
+    "hail": "neige",
+    "fog": "brouillard",
+    "windy": "nuageux",
+    "windy-variant": "nuageux",
+    "exceptional": "orage",
+}
+
+
+def _sushi(draw: ImageDraw.ImageDraw, cx: int, cy: int) -> None:
+    """Maki dessiné à la main : algue, riz, saumon (dessin original)."""
+    draw.ellipse([cx - 15, cy - 9, cx + 15, cy + 13], fill=(20, 60, 30))  # côté algue
+    draw.rectangle([cx - 15, cy - 1, cx + 15, cy + 3], fill=(20, 60, 30))
+    draw.ellipse([cx - 15, cy - 13, cx + 15, cy + 5], fill=(30, 90, 45))  # dessus
+    draw.ellipse([cx - 12, cy - 11, cx + 12, cy + 3], fill=(245, 245, 240))  # riz
+    draw.ellipse([cx - 6, cy - 7, cx + 6, cy - 1], fill=(255, 120, 60))  # saumon
+    draw.ellipse([cx - 3, cy - 6, cx + 1, cy - 4], fill=(255, 190, 150))
+
+
+def _clock_page(now_text: str, color: RGB) -> Image.Image:
+    img, draw = _new_draw((0, 0, 0))
+    font = _font(22)
+    draw.text(((SIZE - _width(draw, now_text, font)) // 2, 20), now_text, font=font, fill=color)
+    return img
+
+
+def render_delivery(now_text: str, label: str = "Livraison", accent: RGB = (255, 120, 60)) -> bytes:
+    """Mode livraison : sushi + libellé, puis l'heure, en boucle."""
+    img, draw = _new_draw((0, 0, 0))
+    _sushi(draw, SIZE // 2, 24)
+    font = _font(11)
+    text = label
+    while text and _width(draw, text, font) > SIZE - 2:
+        text = text[:-1]
+    draw.text(((SIZE - _width(draw, text, font)) // 2, 46), text, font=font, fill=accent)
+    return _to_gif([img, _clock_page(now_text, (255, 255, 255))], [4000, 3000])
+
+
+def _sun(draw, cx, cy, r=9, color=(255, 200, 0)):
+    import math
+
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=color)
+    for i in range(8):
+        a = i * math.pi / 4
+        draw.line(
+            [cx + math.cos(a) * (r + 3), cy + math.sin(a) * (r + 3),
+             cx + math.cos(a) * (r + 7), cy + math.sin(a) * (r + 7)],
+            fill=color, width=2,
+        )
+
+
+def _cloud(draw, cx, cy, color=(210, 220, 235)):
+    draw.ellipse([cx - 16, cy - 4, cx - 2, cy + 8], fill=color)
+    draw.ellipse([cx - 9, cy - 11, cx + 7, cy + 5], fill=color)
+    draw.ellipse([cx + 1, cy - 6, cx + 15, cy + 8], fill=color)
+    draw.rectangle([cx - 10, cy + 1, cx + 9, cy + 8], fill=color)
+
+
+def _weather_icon(draw, kind: str) -> None:
+    cx, cy = SIZE // 2, 22
+    if kind == "soleil":
+        _sun(draw, cx, cy)
+    elif kind == "nuit":
+        draw.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(240, 230, 160))
+        draw.ellipse([cx - 4, cy - 14, cx + 14, cy + 4], fill=(0, 0, 0))
+    elif kind == "nuageux":
+        _sun(draw, cx + 8, cy - 6, r=6)
+        _cloud(draw, cx - 2, cy + 2)
+    elif kind == "pluie":
+        _cloud(draw, cx, cy - 2)
+        for dx in (-8, 0, 8):
+            draw.line([cx + dx, cy + 9, cx + dx - 3, cy + 15], fill=(80, 160, 255), width=2)
+    elif kind == "orage":
+        _cloud(draw, cx, cy - 2, color=(150, 160, 175))
+        draw.polygon([(cx + 1, cy + 6), (cx - 5, cy + 14), (cx, cy + 14), (cx - 3, cy + 20),
+                      (cx + 6, cy + 10), (cx + 1, cy + 10)], fill=(255, 220, 0))
+    elif kind == "neige":
+        _cloud(draw, cx, cy - 2)
+        for dx in (-8, 0, 8):
+            draw.ellipse([cx + dx - 2, cy + 10, cx + dx + 2, cy + 14], fill=(255, 255, 255))
+    else:  # brouillard
+        for i, dy in enumerate((-6, 0, 6, 12)):
+            draw.line([cx - 14 + i % 2 * 3, cy + dy, cx + 14 - i % 2 * 3, cy + dy],
+                      fill=(180, 185, 195), width=3)
+
+
+def render_weather(kind: str, temperature: float | None = None, text: str | None = None) -> bytes:
+    """Pictogramme météo + température (+ petit texte optionnel)."""
+    if kind not in WEATHER_KINDS:
+        raise ValueError(f"Météo inconnue : {kind}")
+    img, draw = _new_draw((0, 0, 0))
+    _weather_icon(draw, kind)
+    if temperature is not None:
+        t = f"{round(temperature)}°"
+        cold = temperature < 10
+        color = (120, 190, 255) if cold else (255, 170, 60) if temperature >= 25 else (255, 255, 255)
+        font = _font(18 if text is None else 14)
+        draw.text(((SIZE - _width(draw, t, font)) // 2, 40 if text is None else 38), t, font=font, fill=color)
+    if text:
+        font = _font(9)
+        while text and _width(draw, text, font) > SIZE - 2:
+            text = text[:-1]
+        draw.text(((SIZE - _width(draw, text, font)) // 2, 54), text, font=font, fill=(200, 200, 200))
+    return _to_gif([img])

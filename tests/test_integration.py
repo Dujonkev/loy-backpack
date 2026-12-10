@@ -280,3 +280,37 @@ async def test_turn_signal_and_rotation(hass):
                 blocking=True,
             )
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_delivery_mode_and_weather(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=ADDR, title="Sac LED YS1",
+        data={CONF_ADDRESS: ADDR, CONF_NAME: "YS1"}, options={"duree": 0},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    entries = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    notify_id = next(e.entity_id for e in entries if e.domain == "notify")
+    switch_id = next(e.entity_id for e in entries if e.domain == "switch")
+    hass.states.async_set("weather.cannes", "rainy", {"temperature": 12.4})
+
+    client = FakeClient()
+    with patch(
+        "custom_components.loy_backpack.device.establish_connection",
+        AsyncMock(return_value=client),
+    ):
+        await hass.services.async_call("switch", "turn_on", {"entity_id": switch_id}, blocking=True)
+        assert hass.states.get(switch_id).state == "on"
+        assert hass.states.get(notify_id).attributes["message_affiche"] == "mode livraison"
+        await hass.services.async_call("switch", "turn_off", {"entity_id": switch_id}, blocking=True)
+        assert hass.states.get(switch_id).state == "off"
+        assert client.writes[-1] == protocol.CLEAR
+
+        await hass.services.async_call(
+            DOMAIN, "afficher_meteo",
+            {"entity_id": notify_id, "entite": "weather.cannes", "texte": "Cannes"},
+            blocking=True,
+        )
+        assert hass.states.get(notify_id).attributes["message_affiche"] == "météo pluie"
+    assert await hass.config_entries.async_unload(entry.entry_id)

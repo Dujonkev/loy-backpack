@@ -61,6 +61,11 @@
       "message": {
         "name": "Message"
       }
+    },
+    "switch": {
+      "mode_livraison": {
+        "name": "Delivery mode"
+      }
     }
   },
   "services": {
@@ -169,6 +174,32 @@
           "description": "Seconds before the default animation comes back (0 = stays)."
         }
       }
+    },
+    "afficher_meteo": {
+      "name": "Show weather",
+      "description": "Weather pictogram and temperature on the screen, from a weather entity or given manually.",
+      "fields": {
+        "entite": {
+          "name": "Weather entity",
+          "description": "A weather.* entity: its state and temperature are used."
+        },
+        "meteo": {
+          "name": "Weather",
+          "description": "Chosen manually (overrides the entity)."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "In °C."
+        },
+        "texte": {
+          "name": "Text",
+          "description": "Small text under the temperature (e.g. the city)."
+        },
+        "duree": {
+          "name": "Duration",
+          "description": "Seconds before the default animation comes back (0 = stays)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -188,6 +219,17 @@
         "gauche": "Left",
         "droite": "Right",
         "detresse": "Hazard (both)"
+      }
+    },
+    "meteo": {
+      "options": {
+        "soleil": "Sunny",
+        "nuageux": "Cloudy",
+        "pluie": "Rain",
+        "orage": "Storm",
+        "neige": "Snow",
+        "brouillard": "Fog",
+        "nuit": "Clear night"
       }
     }
   }
