@@ -41,6 +41,15 @@
     "button": {
       "effacer": {
         "name": "Restore animation"
+      },
+      "clignotant_gauche": {
+        "name": "Left turn signal"
+      },
+      "clignotant_droite": {
+        "name": "Right turn signal"
+      },
+      "clignotant_detresse": {
+        "name": "Hazard lights"
       }
     },
     "binary_sensor": {
@@ -116,6 +125,50 @@
     "effacer": {
       "name": "Restore animation",
       "description": "Clear the message and restore the backpack's default animation."
+    },
+    "clignotant": {
+      "name": "Turn signal",
+      "description": "Shows an animated turn signal (left, right or hazard), then restores the default animation.",
+      "fields": {
+        "direction": {
+          "name": "Direction",
+          "description": "Left, right or hazard (both sides)."
+        },
+        "couleur": {
+          "name": "Color",
+          "description": "Orange by default."
+        },
+        "duree": {
+          "name": "Duration",
+          "description": "Seconds before the signal stops (0 = until the next message)."
+        }
+      }
+    },
+    "afficher_rotation": {
+      "name": "Show rotating messages",
+      "description": "Several messages looping on the screen, sent in one go.",
+      "fields": {
+        "messages": {
+          "name": "Messages",
+          "description": "One message per line; \"Title | text\" adds a title."
+        },
+        "duree_page": {
+          "name": "Time per message",
+          "description": "Seconds each message is shown."
+        },
+        "couleur": {
+          "name": "Text color",
+          "description": "Text color."
+        },
+        "couleur_fond": {
+          "name": "Background color",
+          "description": "Background color."
+        },
+        "duree": {
+          "name": "Duration",
+          "description": "Seconds before the default animation comes back (0 = stays)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -127,6 +180,15 @@
     },
     "path_not_allowed": {
       "message": "Path not allowed: {path} (add it to allowlist_external_dirs or put the image in /config/www)"
+    }
+  },
+  "selector": {
+    "direction": {
+      "options": {
+        "gauche": "Left",
+        "droite": "Right",
+        "detresse": "Hazard (both)"
+      }
     }
   }
 }

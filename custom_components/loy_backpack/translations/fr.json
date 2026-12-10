@@ -41,6 +41,15 @@
     "button": {
       "effacer": {
         "name": "Remettre l'animation"
+      },
+      "clignotant_gauche": {
+        "name": "Clignotant gauche"
+      },
+      "clignotant_droite": {
+        "name": "Clignotant droite"
+      },
+      "clignotant_detresse": {
+        "name": "Feux de détresse"
       }
     },
     "binary_sensor": {
@@ -116,6 +125,50 @@
     "effacer": {
       "name": "Remettre l'animation",
       "description": "Efface le message et remet l'animation d'origine du sac."
+    },
+    "clignotant": {
+      "name": "Clignotant",
+      "description": "Affiche un clignotant animé (gauche, droite ou détresse), puis remet l'animation d'origine.",
+      "fields": {
+        "direction": {
+          "name": "Direction",
+          "description": "Gauche, droite ou détresse (les deux côtés)."
+        },
+        "couleur": {
+          "name": "Couleur",
+          "description": "Orange par défaut."
+        },
+        "duree": {
+          "name": "Durée",
+          "description": "Secondes avant l'arrêt du clignotant (0 = jusqu'au prochain message)."
+        }
+      }
+    },
+    "afficher_rotation": {
+      "name": "Afficher des messages en rotation",
+      "description": "Plusieurs messages qui tournent en boucle sur l'écran, envoyés en une seule fois.",
+      "fields": {
+        "messages": {
+          "name": "Messages",
+          "description": "Un message par ligne ; « Titre | texte » pour ajouter un titre."
+        },
+        "duree_page": {
+          "name": "Durée par message",
+          "description": "Secondes d'affichage de chaque message."
+        },
+        "couleur": {
+          "name": "Couleur du texte",
+          "description": "Couleur du texte."
+        },
+        "couleur_fond": {
+          "name": "Couleur de fond",
+          "description": "Couleur du fond."
+        },
+        "duree": {
+          "name": "Durée",
+          "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -127,6 +180,15 @@
     },
     "path_not_allowed": {
       "message": "Chemin non autorisé : {path} (ajoute-le à allowlist_external_dirs ou place l'image dans /config/www)"
+    }
+  },
+  "selector": {
+    "direction": {
+      "options": {
+        "gauche": "Gauche",
+        "droite": "Droite",
+        "detresse": "Détresse (les deux)"
+      }
     }
   }
 }

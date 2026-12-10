@@ -16,6 +16,7 @@ from .const import (
     CONF_TEXT_COLOR,
     CONF_TITLE_COLOR,
     DEFAULT_DURATION,
+    DEFAULT_SIGNAL_DURATION,
     DEFAULT_TEXT_COLOR,
     DEFAULT_TITLE_COLOR,
     DOMAIN,
@@ -119,6 +120,39 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
                 raise ValueError(f"Image illisible : {err}") from err
 
         await self._send(_load, duration=duree, label=chemin)
+
+    async def async_turn_signal(
+        self, direction: str, couleur=None, duree: float | None = None
+    ) -> None:
+        """Clignotant gauche / droite ou feux de détresse."""
+        await self._send(
+            render.render_turn_signal,
+            direction,
+            couleur or render.SIGNAL_COLOR,
+            duration=DEFAULT_SIGNAL_DURATION if duree is None else duree,
+            label=f"clignotant {direction}",
+        )
+
+    async def async_show_rotation(
+        self,
+        messages: list[str],
+        duree_page: float = 4,
+        couleur=None,
+        couleur_fond=None,
+        duree: float | None = None,
+    ) -> None:
+        """Plusieurs messages qui tournent en boucle (« Titre | texte »)."""
+        await self._send(
+            lambda: render.render_rotation(
+                messages,
+                page_seconds=duree_page,
+                text_color=couleur or self._opt(CONF_TEXT_COLOR, DEFAULT_TEXT_COLOR),
+                title_color=self._opt(CONF_TITLE_COLOR, DEFAULT_TITLE_COLOR),
+                background=couleur_fond or (0, 0, 0),
+            ),
+            duration=duree,
+            label=" / ".join(messages),
+        )
 
     async def async_clear(self) -> None:
         try:

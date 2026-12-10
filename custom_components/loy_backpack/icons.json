@@ -8,6 +8,15 @@
     "button": {
       "effacer": {
         "default": "mdi:restore"
+      },
+      "clignotant_gauche": {
+        "default": "mdi:arrow-left-bold"
+      },
+      "clignotant_droite": {
+        "default": "mdi:arrow-right-bold"
+      },
+      "clignotant_detresse": {
+        "default": "mdi:hazard-lights"
       }
     },
     "binary_sensor": {
@@ -33,6 +42,12 @@
     },
     "effacer": {
       "service": "mdi:restore"
+    },
+    "clignotant": {
+      "service": "mdi:arrow-left-right-bold"
+    },
+    "afficher_rotation": {
+      "service": "mdi:message-text-clock"
     }
   }
 }

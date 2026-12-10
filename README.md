@@ -74,6 +74,32 @@ data:
   duree: 0
 ```
 
+```yaml
+# Clignotant à gauche pendant 20 s (droite / detresse aussi possibles)
+action: loy_backpack.clignotant
+target:
+  entity_id: notify.sac_led_ys5257111003_ecran
+data:
+  direction: gauche
+```
+
+Trois boutons sont aussi créés : **Clignotant gauche**, **Clignotant droite** et
+**Feux de détresse** (20 s, puis retour à l'animation). Pratique depuis une montre
+ou un bouton Zigbee au guidon.
+
+```yaml
+# Plusieurs messages en boucle, envoyés en une seule fois
+action: loy_backpack.afficher_rotation
+target:
+  entity_id: notify.sac_led_ys5257111003_ecran
+data:
+  messages:
+    - "Bus 7 | dans 4 min"
+    - "{{ now().strftime('%H:%M') }}"
+    - "Cosmo Sushi | Commande prête"
+  duree_page: 4
+```
+
 Automatisation : n'envoyer que quand le sac est à portée.
 
 ```yaml

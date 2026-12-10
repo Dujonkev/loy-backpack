@@ -16,18 +16,24 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     ATTR_BACKGROUND,
     ATTR_COLOR,
+    ATTR_DIRECTION,
     ATTR_DURATION,
+    ATTR_MESSAGES,
+    ATTR_PAGE_DURATION,
     ATTR_PATH,
     ATTR_SCROLL,
     ATTR_TEXT,
     ATTR_TITLE,
     DOMAIN,
     SERVICE_CLEAR,
+    SERVICE_ROTATION,
     SERVICE_SHOW_COLOR,
     SERVICE_SHOW_IMAGE,
     SERVICE_SHOW_TEXT,
+    SERVICE_TURN_SIGNAL,
 )
 from .device import LoyBackpack
+from .render import SIGNAL_DIRECTIONS
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NOTIFY, Platform.TEXT]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -84,6 +90,34 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         entity_domain=NOTIFY_DOMAIN,
         func="async_clear",
         schema=None,
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_TURN_SIGNAL,
+        entity_domain=NOTIFY_DOMAIN,
+        func="async_turn_signal",
+        schema={
+            vol.Required(ATTR_DIRECTION): vol.In(SIGNAL_DIRECTIONS),
+            vol.Optional(ATTR_COLOR): _RGB,
+            vol.Optional(ATTR_DURATION): _DURATION,
+        },
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_ROTATION,
+        entity_domain=NOTIFY_DOMAIN,
+        func="async_show_rotation",
+        schema={
+            vol.Required(ATTR_MESSAGES): vol.All(cv.ensure_list, [cv.string], vol.Length(min=1, max=20)),
+            vol.Optional(ATTR_PAGE_DURATION, default=4): vol.All(
+                vol.Coerce(float), vol.Range(min=1, max=60)
+            ),
+            vol.Optional(ATTR_COLOR): _RGB,
+            vol.Optional(ATTR_BACKGROUND): _RGB,
+            vol.Optional(ATTR_DURATION): _DURATION,
+        },
     )
     return True
 

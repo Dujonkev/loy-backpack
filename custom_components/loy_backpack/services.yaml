@@ -73,3 +73,65 @@ effacer:
     entity:
       integration: loy_backpack
       domain: notify
+
+clignotant:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify
+  fields:
+    direction:
+      required: true
+      default: gauche
+      selector:
+        select:
+          translation_key: direction
+          options:
+            - gauche
+            - droite
+            - detresse
+    couleur:
+      selector:
+        color_rgb:
+    duree:
+      default: 20
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+
+afficher_rotation:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify
+  fields:
+    messages:
+      required: true
+      example: '["Bus 7 | dans 4 min", "Cosmo Sushi | Commande prête"]'
+      selector:
+        text:
+          multiple: true
+    duree_page:
+      default: 4
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: s
+          mode: box
+    couleur:
+      selector:
+        color_rgb:
+    couleur_fond:
+      selector:
+        color_rgb:
+    duree:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          unit_of_measurement: s
+          mode: box

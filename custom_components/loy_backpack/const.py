@@ -26,11 +26,19 @@ ATTR_BACKGROUND = "couleur_fond"
 ATTR_DURATION = "duree"
 ATTR_SCROLL = "defilement"
 ATTR_PATH = "chemin"
+ATTR_DIRECTION = "direction"
+ATTR_MESSAGES = "messages"
+ATTR_PAGE_DURATION = "duree_page"
 
 SERVICE_SHOW_TEXT = "afficher_texte"
 SERVICE_SHOW_IMAGE = "afficher_image"
 SERVICE_SHOW_COLOR = "afficher_couleur"
 SERVICE_CLEAR = "effacer"
+SERVICE_TURN_SIGNAL = "clignotant"
+SERVICE_ROTATION = "afficher_rotation"
+
+# Clignotant : s'arrête tout seul (au cas où on oublie de l'éteindre).
+DEFAULT_SIGNAL_DURATION = 20
 
 # Après un envoi, on garde la connexion ouverte un moment (envois en rafale),
 # puis on la libère pour que l'appli du téléphone puisse se connecter.

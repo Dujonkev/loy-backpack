@@ -249,3 +249,120 @@ def _render_scroll(message: str, base: Image.Image, top: int, color: RGB) -> byt
     if len(gif) > MAX_GIF_BYTES:
         raise ValueError("Message trop long pour l'écran du sac")
     return gif
+
+
+# --- Clignotants ----------------------------------------------------------------
+
+SIGNAL_LEFT = "gauche"
+SIGNAL_RIGHT = "droite"
+SIGNAL_HAZARD = "detresse"
+SIGNAL_DIRECTIONS = (SIGNAL_LEFT, SIGNAL_RIGHT, SIGNAL_HAZARD)
+SIGNAL_COLOR: RGB = (255, 140, 0)
+SIGNAL_STEP_MS = 120
+SIGNAL_OFF_MS = 300
+
+
+def _chevron(draw: ImageDraw.ImageDraw, x: int, pointing_left: bool, color: RGB) -> None:
+    """Chevron épais (6 px) de 14 px de large, bien visible de loin."""
+    w, top, bottom, mid = 14, 9, SIZE - 10, SIZE // 2
+    tip, back = (x, x + w) if pointing_left else (x + w, x)
+    for end_y in (top, bottom):
+        draw.line([(back, end_y), (tip, mid)], fill=color, width=6)
+    r = 3
+    draw.ellipse([tip - r, mid - r, tip + r, mid + r], fill=color)
+
+
+def render_turn_signal(direction: str, color: RGB = SIGNAL_COLOR) -> bytes:
+    """Clignotant animé : trois chevrons qui s'allument dans le sens du virage.
+
+    « detresse » : les deux côtés clignotent ensemble (feux de détresse).
+    """
+    if direction not in SIGNAL_DIRECTIONS:
+        raise ValueError(f"Direction inconnue : {direction}")
+    color = tuple(color)
+    frames: list[Image.Image] = []
+    durations: list[int] = []
+
+    if direction == SIGNAL_HAZARD:
+        for lit in (True, False):
+            img, draw = _new_draw((0, 0, 0))
+            if lit:
+                _chevron(draw, 1, True, color)
+                _chevron(draw, 13, True, color)
+                _chevron(draw, SIZE - 15, False, color)
+                _chevron(draw, SIZE - 27, False, color)
+            frames.append(img)
+            durations.append(450)
+        return _to_gif(frames, durations)
+
+    left = direction == SIGNAL_LEFT
+    # Positions de droite à gauche pour un virage à gauche (et inversement).
+    xs = [42, 25, 8] if left else [8, 25, 42]
+    for count in range(1, len(xs) + 1):
+        img, draw = _new_draw((0, 0, 0))
+        for x in xs[:count]:
+            _chevron(draw, x, left, color)
+        frames.append(img)
+        durations.append(SIGNAL_STEP_MS)
+    durations[-1] = 350
+    frames.append(_new_draw((0, 0, 0))[0])
+    durations.append(SIGNAL_OFF_MS)
+    return _to_gif(frames, durations)
+
+
+# --- Rotation de messages ---------------------------------------------------------
+
+
+def _static_frame(
+    message: str,
+    title: str | None,
+    text_color: RGB,
+    title_color: RGB,
+    background: RGB,
+) -> Image.Image:
+    """Une page fixe ; ValueError si le message ne tient pas sur l'écran."""
+    base, draw = _new_draw(background)
+    top = 0
+    if title and title.strip():
+        top, _ = _draw_title(draw, title, title_color)
+    layout = _static_layout(message.strip(), top, background)
+    if layout is None:
+        raise ValueError(f"Message trop long pour une page : « {message[:30]} »")
+    font, lines, lh, total = layout
+    y = top + (SIZE - top - total) // 2
+    for line in lines:
+        draw.text(((SIZE - _width(draw, line, font)) // 2, y), line, font=font, fill=text_color)
+        y += lh + LINE_GAP
+    return base
+
+
+def parse_rotation_item(item: str) -> tuple[str | None, str]:
+    """« Titre | texte » → (titre, texte) ; sans « | », pas de titre."""
+    if "|" in item:
+        title, _, text = item.partition("|")
+        return (title.strip() or None), text.strip()
+    return None, item.strip()
+
+
+def render_rotation(
+    items: list[str],
+    page_seconds: float = 4,
+    text_color: RGB = (255, 255, 255),
+    title_color: RGB = (255, 200, 0),
+    background: RGB = (0, 0, 0),
+) -> bytes:
+    """Plusieurs messages qui tournent en boucle, dans un seul GIF.
+
+    Le sac les fait défiler tout seul : un seul envoi Bluetooth.
+    """
+    entries = [parse_rotation_item(i) for i in items if i and i.strip()]
+    if not entries:
+        raise ValueError("Aucun message à afficher")
+    frames = [
+        _static_frame(text, title, tuple(text_color), tuple(title_color), tuple(background))
+        for title, text in entries
+    ]
+    gif = _to_gif(frames, int(page_seconds * 1000))
+    if len(gif) > MAX_GIF_BYTES:
+        raise ValueError("Trop de messages pour l'écran du sac")
+    return gif

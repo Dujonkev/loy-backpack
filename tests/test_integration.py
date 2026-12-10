@@ -107,7 +107,11 @@ async def test_setup_and_notify(hass):
         assert len(client.writes) - n >= 4  # texte long = pages (GIF léger)
         await hass.services.async_call(DOMAIN, "afficher_couleur",
             {"entity_id": notify_id, "couleur": [0, 255, 0]}, blocking=True)
-        button = next(e for e in ents if e.startswith("button."))
+        button = next(
+            e.entity_id
+            for e in er.async_entries_for_config_entry(reg, entry.entry_id)
+            if e.unique_id.endswith("effacer")
+        )
         await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
         assert client.writes[-1] == protocol.CLEAR
 
@@ -218,4 +222,61 @@ async def test_message_restored_after_restart(hass):
     await hass.async_block_till_done()
     assert hass.states.get("text.sac_led_message").state == "Livraison en cours"
     assert entry.runtime_data.last_message == "Livraison en cours"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_turn_signal_and_rotation(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=ADDR, title="Sac LED YS1",
+        data={CONF_ADDRESS: ADDR, CONF_NAME: "YS1"}, options={"duree": 0},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    reg = er.async_get(hass)
+    entries = er.async_entries_for_config_entry(reg, entry.entry_id)
+    notify_id = next(e.entity_id for e in entries if e.domain == "notify")
+    signal_buttons = {
+        e.unique_id.rsplit("_", 1)[-1]: e.entity_id
+        for e in entries
+        if e.domain == "button" and "clignotant" in e.unique_id
+    }
+    assert set(signal_buttons) == {"gauche", "droite", "detresse"}
+
+    client = FakeClient()
+    with patch(
+        "custom_components.loy_backpack.device.establish_connection",
+        AsyncMock(return_value=client),
+    ):
+        await hass.services.async_call(
+            "button", "press", {"entity_id": signal_buttons["gauche"]}, blocking=True
+        )
+        assert client.writes[0] == protocol.READY
+        assert client.writes[-1] == protocol.FINALIZE
+        state = hass.states.get(notify_id)
+        assert state.attributes["message_affiche"] == "clignotant gauche"
+
+        await hass.services.async_call(
+            DOMAIN, "clignotant",
+            {"entity_id": notify_id, "direction": "detresse", "duree": 0},
+            blocking=True,
+        )
+        assert hass.states.get(notify_id).attributes["message_affiche"] == "clignotant detresse"
+
+        await hass.services.async_call(
+            DOMAIN, "afficher_rotation",
+            {"entity_id": notify_id, "messages": ["Bus 7 | dans 4 min", "20:55"], "duree_page": 3},
+            blocking=True,
+        )
+        assert hass.states.get(notify_id).attributes["message_affiche"] == "Bus 7 | dans 4 min / 20:55"
+
+        import pytest
+        from homeassistant.exceptions import ServiceValidationError
+
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(
+                DOMAIN, "afficher_rotation",
+                {"entity_id": notify_id, "messages": ["x" * 200]},
+                blocking=True,
+            )
     assert await hass.config_entries.async_unload(entry.entry_id)
