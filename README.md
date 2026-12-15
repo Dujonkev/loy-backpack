@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/Dujonkev/loy-backpack/releases/latest"><img src="https://img.shields.io/github/v/release/Dujonkev/loy-backpack?label=version" alt="Dernière version"></a>
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-dépôt%20personnalisé-41BDF5.svg" alt="HACS"></a>
+  <img src="https://img.shields.io/badge/Marketplace-ajout%20par%20lien-41BDF5.svg" alt="Marketplace : ajout par lien">
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.6%2B-blue.svg" alt="Home Assistant 2025.6+">
   <a href="https://github.com/Dujonkev/loy-backpack/actions/workflows/validate.yaml"><img src="https://github.com/Dujonkev/loy-backpack/actions/workflows/validate.yaml/badge.svg" alt="Validation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Dujonkev/loy-backpack" alt="Licence MIT"></a>
@@ -34,11 +34,11 @@ Compatible avec les sacs pilotés par l'appli **LOY SPACE** : Nyan Gear, LOY Bag
 
 ## 🚀 Démarrage rapide
 
-1. **Installer** avec HACS, puis redémarrer Home Assistant :
+1. **Installer** depuis le Marketplace, puis redémarrer Home Assistant :
 
-   [![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dujonkev&repository=loy-backpack&category=integration)
+   **Paramètres → Marketplace → Ajouter grâce à un lien** → collez `https://github.com/Dujonkev/loy-backpack` → **Ajouter**, installez **Sac à dos LED (LOY SPACE)**.
 
-   *(Ou : HACS → ⋮ → Dépôts personnalisés → `https://github.com/Dujonkev/loy-backpack`, catégorie **Intégration**. Installation manuelle : copier `custom_components/loy_backpack` dans `/config/custom_components/`.)*
+   *(Installation manuelle : copier `custom_components/loy_backpack` dans `/config/custom_components/`.)*
 
 2. **Allumer le sac** (batterie branchée) et **fermer l'appli LOY SPACE** : le sac n'accepte qu'une connexion à la fois.
 
