@@ -17,6 +17,9 @@
 
 Compatible avec les sacs pilotés par l'appli **LOY SPACE** : Nyan Gear, LOY Bags, Gelrova, KWQ, Welaso, HypeBrother… (tous fabriqués par Shenzhen Yanse Technology). Aucun cloud : tout passe par l'adaptateur Bluetooth de Home Assistant ou par un proxy Bluetooth ESPHome.
 
+
+<p align="center"><img src="docs/apercu.png" alt="Aperçu" width="900"></p>
+
 ## Sommaire
 
 - [Démarrage rapide](#-démarrage-rapide)
