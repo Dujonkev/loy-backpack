@@ -1,61 +1,123 @@
 <p align="center"><img src="logo.png" width="800" alt="Sac à dos LED pour Home Assistant"></p>
 
-# Sac à dos LED (LOY SPACE) pour Home Assistant
+<h1 align="center">🎒 Sac à dos LED (LOY SPACE) pour Home Assistant</h1>
 
-Affiche tes notifications Home Assistant sur l'écran 64×64 des sacs à dos LED pilotés par l'appli **LOY SPACE**
-(Nyan Gear, LOY Bags, Gelrova, KWQ, Welaso, HypeBrother… tous fabriqués par Shenzhen Yanse Technology).
+<p align="center">
+  <b>Tes notifications Home Assistant affichées sur l'écran 64×64 de ton sac à dos LED.</b><br>
+  Texte, images et GIF, météo, clignotants pour le scooter, mode livraison, tout en Bluetooth local.
+</p>
 
-Tout passe en Bluetooth local : par l'adaptateur de Home Assistant ou par un proxy Bluetooth ESPHome.
+<p align="center">
+  <a href="https://github.com/Dujonkev/loy-backpack/releases/latest"><img src="https://img.shields.io/github/v/release/Dujonkev/loy-backpack?label=version" alt="Dernière version"></a>
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-dépôt%20personnalisé-41BDF5.svg" alt="HACS"></a>
+  <img src="https://img.shields.io/badge/Home%20Assistant-2025.6%2B-blue.svg" alt="Home Assistant 2025.6+">
+  <a href="https://github.com/Dujonkev/loy-backpack/actions/workflows/validate.yaml"><img src="https://github.com/Dujonkev/loy-backpack/actions/workflows/validate.yaml/badge.svg" alt="Validation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Dujonkev/loy-backpack" alt="Licence MIT"></a>
+</p>
 
-## Ce que tu obtiens
+Compatible avec les sacs pilotés par l'appli **LOY SPACE** : Nyan Gear, LOY Bags, Gelrova, KWQ, Welaso, HypeBrother… (tous fabriqués par Shenzhen Yanse Technology). Aucun cloud : tout passe par l'adaptateur Bluetooth de Home Assistant ou par un proxy Bluetooth ESPHome.
+
+## Sommaire
+
+- [Démarrage rapide](#-démarrage-rapide)
+- [Fonctionnalités](#-fonctionnalités)
+- [Entités](#-entités)
+- [Actions](#️-actions)
+- [Exemples](#-exemples)
+- [Carte prête à l'emploi](#-carte-prête-à-lemploi)
+- [Blueprint](#-blueprint--afficher-un-changement-détat)
+- [Réglages](#️-réglages)
+- [Limites et dépannage](#-limites-et-dépannage)
+
+## 🚀 Démarrage rapide
+
+1. **Installer** avec HACS, puis redémarrer Home Assistant :
+
+   [![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dujonkev&repository=loy-backpack&category=integration)
+
+   *(Ou : HACS → ⋮ → Dépôts personnalisés → `https://github.com/Dujonkev/loy-backpack`, catégorie **Intégration**. Installation manuelle : copier `custom_components/loy_backpack` dans `/config/custom_components/`.)*
+
+2. **Allumer le sac** (batterie branchée) et **fermer l'appli LOY SPACE** : le sac n'accepte qu'une connexion à la fois.
+
+3. Le sac est **découvert automatiquement** (son nom Bluetooth commence par « YS »). Sinon :
+
+   [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=loy_backpack)
+
+4. Envoyer un premier message :
+
+   ```yaml
+   action: notify.send_message
+   target:
+     entity_id: notify.ys0000000000_ecran
+   data:
+     message: Salut 👋
+   ```
+
+Prérequis : Home Assistant **2025.6 ou ultérieur** et un adaptateur ou proxy Bluetooth à portée du sac.
+
+## ✨ Fonctionnalités
+
+| | |
+| --- | --- |
+| 💬 **Notifications** | Chaque notification Home Assistant s'affiche sur le sac, avec un titre en jaune en option. |
+| 🔤 **Texte lisible** | Texte court en grand et centré; texte long découpé en pages (toutes les 2,5 s) ou défilant. Accents français pris en charge. |
+| 🖼️ **Images et GIF** | PNG, JPG ou GIF animé, redimensionnés pour l'écran. |
+| 🌦️ **Météo** | Pictogramme (soleil, pluie, orage, neige…) et température à partir d'une entité `weather`. |
+| 🔁 **Rotation** | Plusieurs messages qui s'enchaînent en boucle, envoyés en une fois. |
+| 🛵 **Clignotants** | Gauche, droite et feux de détresse pendant 20 s : pratique depuis une montre ou un bouton au guidon. |
+| 🍣 **Mode livraison** | Un sushi avec « Livraison », puis l'heure mise à jour chaque minute. |
+| ⌨️ **Message libre** | Tape un message dans le tableau de bord, il s'affiche sur le sac. |
+| ⏱️ **Retour automatique** | Après la durée choisie (30 s par défaut), le sac reprend son animation d'origine. |
+
+## 🧩 Entités
 
 | Entité | Rôle |
 |---|---|
-| `notify.…_ecran` | Chaque notification envoyée s'affiche sur le sac |
+| `notify.…_ecran` | Cible des notifications et des actions `loy_backpack.*` |
+| `text.…_message` | Message à afficher (vide = animation d'origine) |
+| `switch.…_mode_livraison` | Mode livraison (sushi + heure) |
+| `button.…_clignotant_gauche` / `…_clignotant_droite` / `…_feux_de_detresse` | Clignotants pendant 20 s |
 | `button.…_remettre_l_animation` | Efface le message et remet l'animation d'origine |
 | `binary_sensor.…_a_portee` | Allumé quand un adaptateur ou un proxy voit le sac |
-| `text.…_message` | Tape un message dans le tableau de bord : il s'affiche sur le sac (vide = animation d'origine) |
 
-Actions supplémentaires : `loy_backpack.afficher_texte`, `loy_backpack.afficher_image`
-(PNG, JPG ou GIF animé), `loy_backpack.afficher_couleur`, `loy_backpack.effacer`.
+## 🛠️ Actions
 
-- Texte court : affiché en grand et centré.
-- Texte long : découpé en pages qui s'enchaînent toutes les 2,5 s (ou texte défilant avec `defilement: true`).
-- Un titre optionnel s'affiche en jaune en haut de l'écran.
-- Les accents français sont pris en charge.
-- Après la durée choisie (30 s par défaut, réglable dans les options), le sac reprend son animation d'origine.
-  Mets `0` pour que le message reste affiché.
+Toutes ciblent l'entité `notify.…_ecran` du sac.
 
-## Installation
+| Action | Champs principaux |
+| --- | --- |
+| `loy_backpack.afficher_texte` | `texte`, `titre`, `couleur`, `couleur_fond`, `duree`, `defilement` |
+| `loy_backpack.afficher_image` | `chemin` (PNG, JPG, GIF animé, dans un dossier autorisé comme `/config/www`), `duree` |
+| `loy_backpack.afficher_couleur` | `couleur`, `duree` : remplit l'écran d'une couleur |
+| `loy_backpack.afficher_rotation` | `messages` (liste), `duree_page` |
+| `loy_backpack.afficher_meteo` | `entite` (`weather.…`), `texte`, `duree` |
+| `loy_backpack.clignotant` | `direction` : `gauche`, `droite` ou `detresse` |
+| `loy_backpack.effacer` | remet l'animation d'origine |
 
-**HACS** : *HACS → ⋮ → Dépôts personnalisés* → ajoute `https://github.com/Dujonkev/loy-backpack`
-(catégorie *Intégration*), installe, puis redémarre Home Assistant.
+`duree` est en secondes; `0` laisse le message affiché.
 
-**Manuelle** : copie `custom_components/loy_backpack` dans `/config/custom_components/`, puis redémarre.
+## 💡 Exemples
 
-Ensuite :
-
-1. Allume le sac (batterie branchée) et **ferme l'appli LOY SPACE** : le sac n'accepte qu'une connexion à la fois.
-2. Le sac est normalement découvert tout seul. Sinon, va dans *Paramètres → Appareils et services → Ajouter une intégration → Sac à dos LED*.
-   Son nom Bluetooth commence par « YS ».
-
-## Exemples
+<details open>
+<summary>Notification simple</summary>
 
 ```yaml
-# Notification simple
 action: notify.send_message
 target:
-  entity_id: notify.sac_led_ys5257111003_ecran
+  entity_id: notify.ys0000000000_ecran
 data:
   title: Cosmo Sushi
   message: Commande prête !
 ```
+</details>
+
+<details>
+<summary>Texte rouge défilant qui reste 2 minutes</summary>
 
 ```yaml
-# Texte rouge, défilant, qui reste 2 minutes
 action: loy_backpack.afficher_texte
 target:
-  entity_id: notify.sac_led_ys5257111003_ecran
+  entity_id: notify.ys0000000000_ecran
 data:
   texte: Scooter à 12 %, pense à le recharger
   titre: Steed-e
@@ -63,35 +125,28 @@ data:
   duree: 120
   defilement: true
 ```
+</details>
+
+<details>
+<summary>Image ou GIF animé</summary>
 
 ```yaml
-# Image ou GIF animé (dossier autorisé, par exemple /config/www)
 action: loy_backpack.afficher_image
 target:
-  entity_id: notify.sac_led_ys5257111003_ecran
+  entity_id: notify.ys0000000000_ecran
 data:
   chemin: /config/www/sac/logo.gif
   duree: 0
 ```
+</details>
+
+<details>
+<summary>Plusieurs messages en boucle</summary>
 
 ```yaml
-# Clignotant à gauche pendant 20 s (droite / detresse aussi possibles)
-action: loy_backpack.clignotant
-target:
-  entity_id: notify.sac_led_ys5257111003_ecran
-data:
-  direction: gauche
-```
-
-Trois boutons sont aussi créés : **Clignotant gauche**, **Clignotant droite** et
-**Feux de détresse** (20 s, puis retour à l'animation). Pratique depuis une montre
-ou un bouton Zigbee au guidon.
-
-```yaml
-# Plusieurs messages en boucle, envoyés en une seule fois
 action: loy_backpack.afficher_rotation
 target:
-  entity_id: notify.sac_led_ys5257111003_ecran
+  entity_id: notify.ys0000000000_ecran
 data:
   messages:
     - "Bus 7 | dans 4 min"
@@ -99,40 +154,50 @@ data:
     - "Cosmo Sushi | Commande prête"
   duree_page: 4
 ```
+</details>
+
+<details>
+<summary>Météo avec pictogramme</summary>
 
 ```yaml
-# Météo de Cannes avec pictogramme (soleil, pluie, orage, neige…)
 action: loy_backpack.afficher_meteo
 target:
-  entity_id: notify.sac_led_ys5257111003_ecran
+  entity_id: notify.ys0000000000_ecran
 data:
   entite: weather.cannes
   texte: Cannes
   duree: 30
 ```
+</details>
 
-L'interrupteur **Mode livraison** affiche un sushi avec « Livraison », puis l'heure
-(mise à jour chaque minute), jusqu'à ce que tu le coupes.
-
-Automatisation : n'envoyer que quand le sac est à portée.
+<details>
+<summary>Clignotant à gauche</summary>
 
 ```yaml
-condition:
+action: loy_backpack.clignotant
+target:
+  entity_id: notify.ys0000000000_ecran
+data:
+  direction: gauche   # ou droite, detresse
+```
+</details>
+
+<details>
+<summary>N'envoyer que si le sac est à portée</summary>
+
+```yaml
+conditions:
   - condition: state
-    entity_id: binary_sensor.sac_led_ys5257111003_a_portee
+    entity_id: binary_sensor.ys0000000000_a_portee
     state: "on"
 ```
+</details>
 
-### Diagnostics
-
-**Paramètres → Appareils et services → Sac à dos LED → ⋮ → Télécharger les diagnostics** :
-état de la connexion, portée, dernier message et dernière annonce Bluetooth (adresse masquée).
+Remplacez `ys0000000000` par l'identifiant de votre sac (visible dans le nom de ses entités).
 
 ## 🎨 Carte prête à l'emploi
 
-Uniquement des cartes natives de Home Assistant : rien à installer. Tableau de bord →
-✏️ **Modifier** → **+ Ajouter une carte** → **Manuel**, puis colle le YAML ci-dessous
-(aussi dans [`examples/carte-dashboard.yaml`](examples/carte-dashboard.yaml)).
+Uniquement des cartes natives : **Tableau de bord → ✏️ Modifier → + Ajouter une carte → Manuel**, puis collez le YAML (aussi dans [`examples/carte-dashboard.yaml`](examples/carte-dashboard.yaml)). Elle regroupe la portée, le mode livraison, les clignotants, le message libre et trois messages rapides.
 
 <details>
 <summary>Afficher le YAML de la carte</summary>
@@ -235,28 +300,32 @@ cards:
 
 </details>
 
-## 🤖 Blueprint : Afficher un changement d'état
+## 🤖 Blueprint : afficher un changement d'état
 
-[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Floy-backpack%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Floy_backpack%2Fafficher_changement.yaml)
+[![Importer le blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Floy-backpack%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Floy_backpack%2Fafficher_changement.yaml)
 
-Affiche un message (modèle Jinja, couleur, durée) sur le sac quand une entité change : colis livré, porte ouverte, commande prête… Clique sur le bouton, puis **Paramètres → Automatisations
-et scènes → Blueprints → Afficher un changement d'état** pour créer l'automatisation.
-Fichier : [`blueprints/automation/loy_backpack/afficher_changement.yaml`](blueprints/automation/loy_backpack/afficher_changement.yaml).
+Affiche un message (modèle Jinja, couleur, durée) quand une entité change : colis livré, porte ouverte, commande prête… Après l'import : **Paramètres → Automatisations et scènes → Blueprints → Afficher un changement d'état**.
 
-## Limites connues
+## ⚙️ Réglages
 
-- Le sac n'est joignable qu'à portée d'un adaptateur ou d'un proxy Bluetooth : en déplacement, Home Assistant ne le voit pas.
-- La connexion est libérée 20 s après le dernier envoi, pour que l'appli du téléphone puisse reprendre la main.
-- Les paquets font 243 octets. Avec un proxy ESPHome, si l'envoi échoue, vérifie que le proxy est à jour
-  (connexions actives et MTU élevé).
-- Le réglage de la luminosité n'est pas encore connu dans le protocole.
+Avec **Configurer** sur l'intégration :
 
-## Remerciements
+| Réglage | Rôle |
+| --- | --- |
+| Durée d'affichage d'une notification | 30 s par défaut; `0` = reste affichée |
+| Couleur du texte | Couleur par défaut des messages |
+| Couleur du titre | Couleur par défaut des titres (jaune) |
 
-Protocole Bluetooth décodé par le projet [nyan-led-skills](https://github.com/stared/nyan-led-skills).
-Cette intégration est une implémentation indépendante, sans lien avec le fabricant.
+## ⚠️ Limites et dépannage
 
-## Licence
+- **Portée** : le sac n'est joignable qu'à portée d'un adaptateur ou d'un proxy Bluetooth. En déplacement, Home Assistant ne le voit pas.
+- **Une seule connexion** : fermez l'appli LOY SPACE. Home Assistant libère la connexion 20 s après le dernier envoi pour que le téléphone puisse reprendre la main.
+- **Envoi qui échoue avec un proxy ESPHome** : les paquets font 243 octets; mettez le proxy à jour (connexions actives et MTU élevé).
+- **Luminosité** : son réglage n'est pas encore connu dans le protocole.
+- **Diagnostics** : **Paramètres → Appareils et services → Sac à dos LED → ⋮ → Télécharger les diagnostics** (connexion, portée, dernier message, dernière annonce Bluetooth; adresse masquée). Joignez-les à une [issue](https://github.com/Dujonkev/loy-backpack/issues).
 
-Code sous licence MIT (voir [LICENSE](LICENSE)).
-La police DejaVu Sans Condensed Bold (`custom_components/loy_backpack/fonts`) est distribuée sous sa propre licence libre : voir [LICENSE-DejaVu.txt](custom_components/loy_backpack/fonts/LICENSE-DejaVu.txt).
+## 🙏 Remerciements et licence
+
+Protocole Bluetooth décodé par le projet [nyan-led-skills](https://github.com/stared/nyan-led-skills). Cette intégration est une implémentation indépendante, sans lien avec le fabricant.
+
+Code sous licence [MIT](LICENSE). La police DejaVu Sans Condensed Bold (`custom_components/loy_backpack/fonts`) est distribuée sous sa propre licence libre : voir [LICENSE-DejaVu.txt](custom_components/loy_backpack/fonts/LICENSE-DejaVu.txt).
