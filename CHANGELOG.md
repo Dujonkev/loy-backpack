@@ -1,0 +1,36 @@
+# Journal des versions
+
+## Non publié
+
+- Documentation : installation via le **Marketplace** de Home Assistant (au lieu de HACS).
+- README réorganisé : démarrage rapide, fonctionnalités, entités, tableau des actions,
+  exemples, réglages et dépannage.
+- Image d'aperçu des fonctionnalités et vignette de partage (`docs/`).
+
+## 1.3.0
+
+- **Mode livraison** : un sushi avec « Livraison », puis l'heure.
+- **Météo en pictogramme**.
+- Carte de tableau de bord : boutons mode livraison et clignotants.
+
+## 1.2.0
+
+- **Clignotants** gauche / droite et **feux de détresse**.
+- **Messages en rotation** (plusieurs messages en boucle).
+
+## 1.1.2
+
+- Le dernier message affiché est restauré après un redémarrage de Home Assistant.
+- Carte de tableau de bord prête à l'emploi et blueprint « Afficher un changement d'état ».
+
+## 1.1.1
+
+- Erreurs traduites (Bluetooth injoignable, contenu trop long, chemin d'image interdit).
+- Tests du flux de configuration, des options et des erreurs.
+
+## 1.1.0
+
+- Entité texte **« Message »** : le texte tapé s'affiche sur le sac (vide = animation d'origine).
+- Diagnostics téléchargeables (adresse Bluetooth masquée).
+- Découverte automatique des sacs YS62….
+- Première version publique : notifications Home Assistant sur l'écran 64×64 du sac LOY SPACE.
