@@ -30,7 +30,7 @@ Compatible avec les sacs pilotés par l'appli **LOY SPACE** : Nyan Gear, LOY Bag
 - [Carte prête à l'emploi](#-carte-prête-à-lemploi)
 - [Blueprint](#-blueprint--afficher-un-changement-détat)
 - [Réglages](#️-réglages)
-- [Limites et dépannage](#-limites-et-dépannage)
+- [Limites et dépannage](#️-limites-et-dépannage)
 
 ## 🚀 Démarrage rapide
 
