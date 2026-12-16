@@ -1,0 +1,81 @@
+blueprint:
+  name: Sac à dos LED – Clignotants depuis un bouton
+  description: >-
+    Affiche la flèche gauche ou droite sur le sac quand tu appuies sur un bouton :
+    télécommande Zigbee, bouton de guidon, input_button d'un tableau de bord…
+    Chaque déclencheur est facultatif.
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/loy-backpack/blob/main/blueprints/automation/loy_backpack/clignotants.yaml
+  homeassistant:
+    min_version: 2025.6.0
+  input:
+    screen:
+      name: Écran du sac
+      selector:
+        entity:
+          filter:
+            - integration: loy_backpack
+              domain: notify
+    left_trigger:
+      name: Déclencheur « gauche »
+      description: >-
+        Entité dont le changement d'état lance le clignotant gauche (input_button,
+        event d'une télécommande, binary_sensor…). Facultatif.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: [input_button, button, event, binary_sensor, input_boolean]
+    right_trigger:
+      name: Déclencheur « droite »
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: [input_button, button, event, binary_sensor, input_boolean]
+    hazard_trigger:
+      name: Déclencheur « détresse » (facultatif)
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: [input_button, button, event, binary_sensor, input_boolean]
+    duration:
+      name: Durée du clignotant
+      default: 20
+      selector:
+        number:
+          min: 3
+          max: 120
+          unit_of_measurement: s
+
+triggers:
+  - trigger: state
+    entity_id: !input left_trigger
+    not_from: [unavailable, unknown]
+    not_to: [unavailable, unknown, "off"]
+    id: gauche
+  - trigger: state
+    entity_id: !input right_trigger
+    not_from: [unavailable, unknown]
+    not_to: [unavailable, unknown, "off"]
+    id: droite
+  - trigger: state
+    entity_id: !input hazard_trigger
+    not_from: [unavailable, unknown]
+    not_to: [unavailable, unknown, "off"]
+    id: detresse
+
+actions:
+  - action: loy_backpack.clignotant
+    target:
+      entity_id: !input screen
+    data:
+      direction: "{{ trigger.id }}"
+      duree: !input duration
+
+mode: restart

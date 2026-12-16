@@ -1,0 +1,89 @@
+blueprint:
+  name: Sac à dos LED – Messages en boucle
+  description: >-
+    Fait défiler plusieurs messages à tour de rôle sur le sac (un par ligne)
+    quand un déclencheur s'allume : début de service, input_boolean d'un tableau
+    de bord, arrivée au travail… Ne fait rien si le sac n'est pas à portée.
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/loy-backpack/blob/main/blueprints/automation/loy_backpack/messages_en_boucle.yaml
+  homeassistant:
+    min_version: 2025.6.0
+  input:
+    trigger_entity:
+      name: Déclencheur
+      description: Les messages s'affichent quand cette entité passe à l'état choisi.
+      selector:
+        entity: {}
+    trigger_state:
+      name: État déclencheur
+      default: "on"
+      selector:
+        text: {}
+    screen:
+      name: Écran du sac
+      selector:
+        entity:
+          filter:
+            - integration: loy_backpack
+              domain: notify
+    in_range:
+      name: Capteur « À portée » du sac
+      selector:
+        entity:
+          filter:
+            - integration: loy_backpack
+              domain: binary_sensor
+    messages:
+      name: Messages
+      description: Un message par ligne. « Titre | texte » affiche un titre au-dessus du texte.
+      default: "Cosmo Sushi | Livraison 🍣\nMerci ! | Bonne soirée"
+      selector:
+        text:
+          multiline: true
+    page_seconds:
+      name: Durée de chaque message
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: s
+    total_minutes:
+      name: Afficher pendant
+      description: 0 = jusqu'au prochain message ou à l'effacement.
+      default: 30
+      selector:
+        number:
+          min: 0
+          max: 600
+          unit_of_measurement: min
+
+variables:
+  messages: !input messages
+  total_minutes: !input total_minutes
+  lines: >-
+    {{ messages.split('\n') | map('trim') | reject('equalto', '') | list }}
+
+triggers:
+  - trigger: state
+    entity_id: !input trigger_entity
+    to: !input trigger_state
+
+conditions:
+  - condition: state
+    entity_id: !input in_range
+    state: "on"
+  - condition: template
+    value_template: "{{ lines | length > 0 }}"
+
+actions:
+  - action: loy_backpack.afficher_rotation
+    target:
+      entity_id: !input screen
+    data:
+      messages: "{{ lines }}"
+      duree_page: !input page_seconds
+      duree: "{{ (total_minutes | int) * 60 }}"
+
+mode: restart

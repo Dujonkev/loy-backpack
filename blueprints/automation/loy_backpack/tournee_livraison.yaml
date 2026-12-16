@@ -1,0 +1,134 @@
+blueprint:
+  name: Sac à dos LED – Tournée de livraison (Ma tournée)
+  description: >-
+    Pendant une tournée détectée par l'intégration Ma tournée : le sac passe en
+    mode livraison au départ, affiche le nombre de livraisons du jour à chaque
+    nouvel arrêt, puis remet son animation d'origine au retour.
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/loy-backpack/blob/main/blueprints/automation/loy_backpack/tournee_livraison.yaml
+  homeassistant:
+    min_version: 2025.6.0
+  input:
+    on_tour:
+      name: Capteur « En tournée » (Ma tournée)
+      selector:
+        entity:
+          filter:
+            - integration: ma_tournee
+              domain: binary_sensor
+    stops_today:
+      name: Capteur « Arrêts aujourd'hui » (Ma tournée)
+      selector:
+        entity:
+          filter:
+            - integration: ma_tournee
+              domain: sensor
+    screen:
+      name: Écran du sac
+      selector:
+        entity:
+          filter:
+            - integration: loy_backpack
+              domain: notify
+    delivery_mode:
+      name: Interrupteur « Mode livraison » du sac (facultatif)
+      description: Allumé pendant la tournée, éteint au retour. Laisse vide pour ne pas l'utiliser.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: loy_backpack
+              domain: switch
+    show_seconds:
+      name: Afficher le compteur pendant
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 300
+          unit_of_measurement: s
+    color:
+      name: Couleur du texte
+      default: [255, 170, 0]
+      selector:
+        color_rgb: {}
+
+variables:
+  delivery_mode: !input delivery_mode
+  stops_today: !input stops_today
+
+triggers:
+  - trigger: state
+    entity_id: !input on_tour
+    from: "off"
+    to: "on"
+    id: depart
+  - trigger: state
+    entity_id: !input stops_today
+    not_from: [unavailable, unknown]
+    not_to: [unavailable, unknown]
+    id: arret
+  - trigger: state
+    entity_id: !input on_tour
+    from: "on"
+    to: "off"
+    id: retour
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: depart
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ delivery_mode | length > 0 }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: !input delivery_mode
+            else:
+              - action: loy_backpack.afficher_texte
+                target:
+                  entity_id: !input screen
+                data:
+                  titre: EN TOURNÉE
+                  texte: "🛵 C'est parti !"
+                  couleur: !input color
+                  duree: !input show_seconds
+      - conditions:
+          - condition: trigger
+            id: arret
+          - condition: state
+            entity_id: !input on_tour
+            state: "on"
+          - condition: template
+            value_template: "{{ trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}"
+        sequence:
+          - action: loy_backpack.afficher_texte
+            target:
+              entity_id: !input screen
+            data:
+              titre: LIVRAISONS
+              texte: "📦 {{ trigger.to_state.state | int(0) }} aujourd'hui"
+              couleur: !input color
+              duree: !input show_seconds
+      - conditions:
+          - condition: trigger
+            id: retour
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ delivery_mode | length > 0 }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: !input delivery_mode
+          - action: loy_backpack.effacer
+            target:
+              entity_id: !input screen
+
+mode: queued
+max: 5

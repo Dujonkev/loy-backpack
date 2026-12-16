@@ -28,7 +28,7 @@ Compatible avec les sacs pilotés par l'appli **LOY SPACE** : Nyan Gear, LOY Bag
 - [Actions](#️-actions)
 - [Exemples](#-exemples)
 - [Carte prête à l'emploi](#-carte-prête-à-lemploi)
-- [Blueprint](#-blueprint--afficher-un-changement-détat)
+- [Blueprints](#-blueprints)
 - [Réglages](#️-réglages)
 - [Limites et dépannage](#️-limites-et-dépannage)
 
@@ -303,11 +303,16 @@ cards:
 
 </details>
 
-## 🤖 Blueprint : afficher un changement d'état
+## 🤖 Blueprints
 
-[![Importer le blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Floy-backpack%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Floy_backpack%2Fafficher_changement.yaml)
+| Blueprint | Rôle | Importer |
+| --- | --- | --- |
+| 🔔 **Afficher un changement d'état** | Message (modèle Jinja, couleur, durée) quand une entité change : colis livré, porte ouverte, commande prête… | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Floy-backpack%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Floy_backpack%2Fafficher_changement.yaml) |
+| ↔️ **Clignotants depuis un bouton** | Flèche gauche, droite ou feux de détresse depuis une télécommande, un bouton de guidon ou un `input_button` | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Floy-backpack%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Floy_backpack%2Fclignotants.yaml) |
+| 🛵 **Tournée de livraison** | Avec [Ma tournée](https://github.com/Dujonkev/ma-tournee) : mode livraison au départ, nombre de livraisons du jour à chaque arrêt, animation d'origine au retour | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Floy-backpack%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Floy_backpack%2Ftournee_livraison.yaml) |
+| 🔁 **Messages en boucle** | Plusieurs messages (« Titre \| texte », un par ligne) qui défilent quand un déclencheur s'allume, si le sac est à portée | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Floy-backpack%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Floy_backpack%2Fmessages_en_boucle.yaml) |
 
-Affiche un message (modèle Jinja, couleur, durée) quand une entité change : colis livré, porte ouverte, commande prête… Après l'import : **Paramètres → Automatisations et scènes → Blueprints → Afficher un changement d'état**.
+Après l'import : **Paramètres → Automatisations et scènes → Blueprints**, puis crée l'automatisation.
 
 ## ⚙️ Réglages
 
