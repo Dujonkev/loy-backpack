@@ -1,6 +1,8 @@
 # Journal des versions
 
-## Non publié
+## 1.4.0
+
+- **Reconfigurer** : remplace le sac par un autre sans perdre les entités ni les automatisations.
 
 - Documentation : installation via le **Marketplace** de Home Assistant (au lieu de HACS).
 - README réorganisé : démarrage rapide, fonctionnalités, entités, tableau des actions,

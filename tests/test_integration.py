@@ -6,6 +6,7 @@ from homeassistant import config_entries
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -314,3 +315,39 @@ async def test_delivery_mode_and_weather(hass):
         )
         assert hass.states.get(notify_id).attributes["message_affiche"] == "météo pluie"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_reconfigure_replaces_backpack(hass):
+    """Le nouveau sac reprend l'appareil et les identifiants d'entités de l'ancien."""
+    old = "11:22:33:44:55:66"
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=old, title="Sac LED YS1",
+        data={CONF_ADDRESS: old, CONF_NAME: "YS1"}, options={"duree": 0},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    reg = er.async_get(hass)
+    before = {e.entity_id for e in er.async_entries_for_config_entry(reg, entry.entry_id)}
+
+    with patch(
+        "custom_components.loy_backpack.config_flow.async_discovered_service_info",
+        return_value=[_info()],
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
+        )
+        assert result["step_id"] == "reconfigure"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_ADDRESS: ADDR}
+        )
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.unique_id == entry.data[CONF_ADDRESS] == ADDR
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    entities = er.async_entries_for_config_entry(reg, entry.entry_id)
+    assert {e.entity_id for e in entities} == before
+    assert all(e.unique_id.startswith(ADDR) for e in entities)
+    assert len(dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)) == 1

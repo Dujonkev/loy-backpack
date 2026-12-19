@@ -16,7 +16,9 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from .const import (
@@ -38,6 +40,25 @@ def _is_backpack(info: BluetoothServiceInfoBleak) -> bool:
 
 def _title(info: BluetoothServiceInfoBleak) -> str:
     return f"Sac LED {info.name}" if info.name else "Sac LED"
+
+
+@callback
+def _move_registry(hass: HomeAssistant, entry: ConfigEntry, old: str, new: str) -> None:
+    """Rattache l'appareil et les entités à la nouvelle adresse (noms et historique gardés)."""
+    devices = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        if (DOMAIN, old) in device.identifiers:
+            devices.async_update_device(
+                device.id,
+                new_identifiers={(DOMAIN, new)},
+                new_connections={(dr.CONNECTION_BLUETOOTH, new)},
+            )
+    entities = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
+        if entity.unique_id.startswith(f"{old}_"):
+            entities.async_update_entity(
+                entity.entity_id, new_unique_id=new + entity.unique_id.removeprefix(old)
+            )
 
 
 class LoyBackpackConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -81,27 +102,49 @@ class LoyBackpackConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             return self._create(info)
 
+        self._discover()
+        if not self._found:
+            return self.async_abort(reason="no_devices_found")
+        return self.async_show_form(step_id="user", data_schema=self._address_schema())
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Remplacer le sac par un autre, sans perdre entités ni automatisations."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            info = self._found[user_input[CONF_ADDRESS]]
+            await self.async_set_unique_id(info.address, raise_on_progress=False)
+            self._abort_if_unique_id_configured()
+            _move_registry(self.hass, entry, entry.data[CONF_ADDRESS], info.address)
+            self.hass.config_entries.async_update_entry(
+                entry,
+                unique_id=info.address,
+                title=_title(info),
+                data={CONF_ADDRESS: info.address, CONF_NAME: info.name or "Sac LED"},
+            )
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            return self.async_abort(reason="reconfigure_successful")
+
+        self._discover()
+        if not self._found:
+            return self.async_abort(reason="no_devices_found")
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=self._address_schema()
+        )
+
+    def _discover(self) -> None:
+        """Sacs visibles en Bluetooth et pas encore configurés."""
         current = self._async_current_ids(include_ignore=False)
         self._found = {
             info.address: info
             for info in async_discovered_service_info(self.hass, connectable=True)
             if info.address not in current and _is_backpack(info)
         }
-        if not self._found:
-            return self.async_abort(reason="no_devices_found")
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_ADDRESS): vol.In(
-                        {
-                            addr: f"{_title(info)} ({addr})"
-                            for addr, info in self._found.items()
-                        }
-                    )
-                }
-            ),
-        )
+
+    def _address_schema(self) -> vol.Schema:
+        choices = {addr: f"{_title(info)} ({addr})" for addr, info in self._found.items()}
+        return vol.Schema({vol.Required(CONF_ADDRESS): vol.In(choices)})
 
     def _create(self, info: BluetoothServiceInfoBleak) -> ConfigFlowResult:
         return self.async_create_entry(

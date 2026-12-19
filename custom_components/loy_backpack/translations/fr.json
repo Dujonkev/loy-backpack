@@ -12,12 +12,20 @@
       "bluetooth_confirm": {
         "title": "Sac LED détecté",
         "description": "Ajouter {name} à Home Assistant ?"
+      },
+      "reconfigure": {
+        "title": "Remplacer le sac",
+        "description": "Allume le nouveau sac et ferme l'appli LOY SPACE. Les entités et les automatisations sont conservées.",
+        "data": {
+          "address": "Sac détecté"
+        }
       }
     },
     "abort": {
       "already_configured": "Ce sac est déjà configuré.",
       "no_devices_found": "Aucun sac trouvé en Bluetooth. Allume-le, rapproche-le d'un adaptateur ou d'un proxy Bluetooth et ferme l'appli LOY SPACE.",
-      "not_supported": "Cet appareil n'est pas un sac LOY SPACE."
+      "not_supported": "Cet appareil n'est pas un sac LOY SPACE.",
+      "reconfigure_successful": "Les réglages ont été mis à jour."
     }
   },
   "options": {

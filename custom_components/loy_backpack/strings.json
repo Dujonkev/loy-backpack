@@ -12,12 +12,20 @@
       "bluetooth_confirm": {
         "title": "LED backpack found",
         "description": "Add {name} to Home Assistant?"
+      },
+      "reconfigure": {
+        "title": "Replace the backpack",
+        "description": "Turn on the new backpack and close the LOY SPACE app. Entities and automations are kept.",
+        "data": {
+          "address": "Detected backpack"
+        }
       }
     },
     "abort": {
       "already_configured": "This backpack is already configured.",
       "no_devices_found": "No backpack found over Bluetooth.",
-      "not_supported": "Not a LOY SPACE backpack."
+      "not_supported": "Not a LOY SPACE backpack.",
+      "reconfigure_successful": "The settings have been updated."
     }
   },
   "options": {
