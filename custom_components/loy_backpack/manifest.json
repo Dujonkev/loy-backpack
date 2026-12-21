@@ -1,13 +1,18 @@
 {
   "domain": "loy_backpack",
   "name": "Sac à dos LED (LOY SPACE)",
+  "after_dependencies": [
+    "frontend"
+  ],
   "bluetooth": [
     {
       "service_uuid": "0000fee7-0000-1000-8000-00805f9b34fb",
+      "local_name": "YS*",
       "connectable": true
     },
     {
       "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
+      "local_name": "YS*",
       "connectable": true
     }
   ],
@@ -23,9 +28,13 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Dujonkev/loy-backpack/issues",
   "loggers": [
+    "custom_components.loy_backpack",
     "bleak",
     "bleak_retry_connector"
   ],
-  "requirements": [],
-  "version": "1.4.0"
+  "requirements": [
+    "pillow",
+    "bleak-retry-connector"
+  ],
+  "version": "1.5.0"
 }

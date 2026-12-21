@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.components import camera
 from homeassistant.components.notify import NotifyEntity, NotifyEntityFeature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from PIL import Image
 
 from . import LoyConfigEntry, render
 from .const import (
@@ -22,7 +22,7 @@ from .const import (
     DOMAIN,
 )
 from .device import BackpackError
-from .entity import LoyEntity
+from .entity import LoyEntity, raise_backpack_error
 
 PARALLEL_UPDATES = 1
 
@@ -51,7 +51,7 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
             "message_affiche": self.backpack.last_message,
         }
 
-    def _opt(self, key: str, default):
+    def _opt(self, key: str, default: Any) -> Any:
         return self._entry.options.get(key, default)
 
     async def _send(self, job, *args, duration: float | None, label: str) -> None:
@@ -68,11 +68,7 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
         try:
             await self.backpack.async_send_gif(gif, duration, label)
         except BackpackError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="communication_error",
-                translation_placeholders={"error": str(err)},
-            ) from err
+            raise_backpack_error(err)
 
     # Action standard notify.send_message
     async def async_send_message(self, message: str, title: str | None = None) -> None:
@@ -104,22 +100,57 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
     async def async_show_color(self, couleur, duree: float | None = None) -> None:
         await self._send(render.render_color, couleur, duration=duree, label="couleur")
 
-    async def async_show_image(self, chemin: str, duree: float | None = None) -> None:
-        if not self.hass.config.is_allowed_path(chemin):
+    async def async_show_icon(self, icone: str, couleur=None, duree: float | None = None) -> None:
+        """Affiche une icône pixel-art 64×64 intégrée."""
+        await self._send(
+            render.render_icon,
+            icone,
+            tuple(couleur) if couleur is not None else None,
+            duration=duree,
+            label=f"icône {icone}",
+        )
+
+    async def async_show_image(
+        self,
+        chemin: str | None = None,
+        camera_entity_id: str | None = None,
+        duree: float | None = None,
+    ) -> None:
+        if not chemin and not camera_entity_id:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="image_source_required",
+            )
+
+        if camera_entity_id:
+            try:
+                image = await camera.async_get_image(self.hass, camera_entity_id)
+            except HomeAssistantError as err:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="invalid_content",
+                    translation_placeholders={"error": str(err)},
+                ) from err
+            await self._send(
+                render.render_image_bytes,
+                image.content,
+                duration=duree,
+                label=camera_entity_id,
+            )
+            return
+
+        assert chemin is not None
+        is_allowed = await self.hass.async_add_executor_job(
+            self.hass.config.is_allowed_path, chemin
+        )
+        if not is_allowed:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="path_not_allowed",
                 translation_placeholders={"path": chemin},
             )
 
-        def _load() -> bytes:
-            try:
-                with Image.open(chemin) as img:
-                    return render.render_static_image(img)
-            except (OSError, Image.UnidentifiedImageError) as err:
-                raise ValueError(f"Image illisible : {err}") from err
-
-        await self._send(_load, duration=duree, label=chemin)
+        await self._send(render.render_image_file, chemin, duration=duree, label=chemin)
 
     async def async_turn_signal(
         self, direction: str, couleur=None, duree: float | None = None
@@ -128,7 +159,7 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
         await self._send(
             render.render_turn_signal,
             direction,
-            couleur or render.SIGNAL_COLOR,
+            tuple(couleur) if couleur is not None else render.SIGNAL_COLOR,
             duration=DEFAULT_SIGNAL_DURATION if duree is None else duree,
             label=f"clignotant {direction}",
         )
@@ -163,28 +194,41 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
         duree: float | None = None,
     ) -> None:
         """Pictogramme météo : depuis une entité weather.* ou donné à la main."""
+        temperature_unit: str = self.hass.config.units.temperature_unit
         if entite:
             state = self.hass.states.get(entite)
             if state is None:
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
-                    translation_key="invalid_content",
-                    translation_placeholders={"error": f"{entite} introuvable"},
+                    translation_key="entity_not_found",
+                    translation_placeholders={"entity": entite},
                 )
             meteo = meteo or render.HA_CONDITION_TO_KIND.get(state.state, "nuageux")
             if temperature is None:
                 temperature = state.attributes.get("temperature")
+            if attr_unit := state.attributes.get("temperature_unit"):
+                temperature_unit = str(attr_unit)
         if meteo is None:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
-                translation_key="invalid_content",
-                translation_placeholders={"error": "indique « entite » ou « meteo »"},
+                translation_key="weather_source_required",
             )
+        temp_value: float | None = None
+        if temperature is not None:
+            try:
+                temp_value = float(temperature)
+            except (ValueError, TypeError) as err:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="invalid_temperature",
+                    translation_placeholders={"value": str(temperature)},
+                ) from err
         await self._send(
             render.render_weather,
             meteo,
-            float(temperature) if temperature is not None else None,
+            temp_value,
             texte,
+            temperature_unit,
             duration=duree,
             label=f"météo {meteo}",
         )
@@ -193,8 +237,4 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
         try:
             await self.backpack.async_clear()
         except BackpackError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="communication_error",
-                translation_placeholders={"error": str(err)},
-            ) from err
+            raise_backpack_error(err)

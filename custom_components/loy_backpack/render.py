@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from functools import lru_cache
 from io import BytesIO
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .const import MAX_IMAGE_FILE_BYTES
 from .protocol import MAX_GIF_BYTES
 
 SIZE = 64
@@ -109,6 +111,8 @@ def _static_layout(message: str, top: int, background: RGB):
 
 
 def _to_gif(frames: list[Image.Image], duration: int | list[int] = FRAME_MS) -> bytes:
+    if not frames:
+        raise ValueError("Aucune image à générer")
     buf = BytesIO()
     if len(frames) == 1:
         frames[0].save(buf, format="GIF")
@@ -126,6 +130,15 @@ def _to_gif(frames: list[Image.Image], duration: int | list[int] = FRAME_MS) -> 
     return buf.getvalue()
 
 
+def _frame_to_rgb(img: Image.Image) -> Image.Image:
+    """Compose une image (RGBA, LA ou palette transparente) sur fond noir RGB."""
+    if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+        rgba = img.convert("RGBA")
+        background = Image.new("RGBA", rgba.size, (0, 0, 0, 255))
+        return Image.alpha_composite(background, rgba).convert("RGB")
+    return img.convert("RGB")
+
+
 def render_static_image(img: Image.Image) -> bytes:
     """Redimensionne une image quelconque (ou GIF animé) pour l'écran."""
     frames: list[Image.Image] = []
@@ -133,8 +146,8 @@ def render_static_image(img: Image.Image) -> bytes:
     n = getattr(img, "n_frames", 1)
     for i in range(min(n, 120)):
         img.seek(i)
-        frame = img.convert("RGB")
-        frame.thumbnail((SIZE, SIZE), Image.LANCZOS)
+        frame = _frame_to_rgb(img)
+        frame.thumbnail((SIZE, SIZE), Image.Resampling.LANCZOS)
         canvas = Image.new("RGB", (SIZE, SIZE), (0, 0, 0))
         canvas.paste(frame, ((SIZE - frame.width) // 2, (SIZE - frame.height) // 2))
         frames.append(canvas)
@@ -146,6 +159,35 @@ def render_static_image(img: Image.Image) -> bytes:
         durations = [d * 2 for d in durations[::2]]
         gif = _to_gif(frames, durations if len(frames) > 1 else FRAME_MS)
     return gif
+
+
+def render_image_file(path: str | Path, max_bytes: int = MAX_IMAGE_FILE_BYTES) -> bytes:
+    """Ouvre un fichier image (en vérifiant sa taille) et le rend en GIF 64×64."""
+    file_path = Path(path)
+    try:
+        size = file_path.stat().st_size
+    except OSError as err:
+        raise ValueError(f"Image illisible : {err}") from err
+    if size > max_bytes:
+        raise ValueError(f"Fichier image trop volumineux ({size} octets, maximum {max_bytes})")
+    try:
+        with Image.open(file_path) as img:
+            return render_static_image(img)
+    except (OSError, Image.UnidentifiedImageError) as err:
+        raise ValueError(f"Image illisible : {err}") from err
+
+
+def render_image_bytes(data: bytes, max_bytes: int = MAX_IMAGE_FILE_BYTES) -> bytes:
+    """Rend une image en mémoire (ex. capture caméra) en GIF 64×64."""
+    if not data:
+        raise ValueError("Image vide")
+    if len(data) > max_bytes:
+        raise ValueError(f"Image trop volumineuse ({len(data)} octets, maximum {max_bytes})")
+    try:
+        with Image.open(BytesIO(data)) as img:
+            return render_static_image(img)
+    except (OSError, Image.UnidentifiedImageError) as err:
+        raise ValueError(f"Image illisible : {err}") from err
 
 
 def render_color(color: RGB) -> bytes:
@@ -166,6 +208,8 @@ def render_text(
     scroll=None : défilement seulement si le texte ne tient pas à l'écran.
     """
     message = " ".join(message.split()) if scroll else message.strip()
+    if not message:
+        raise ValueError("Le message est vide")
     text_color, title_color, background = (
         tuple(text_color),
         tuple(title_color),
@@ -194,6 +238,8 @@ def render_text(
 
 def _render_pages(message: str, base: Image.Image, top: int, color: RGB) -> bytes:
     """Texte trop long : plusieurs pages qui s'enchaînent (GIF très léger)."""
+    if not message.strip():
+        raise ValueError("Le message est vide")
     draw = ImageDraw.Draw(base)
     avail_h = SIZE - top
     for size in (PAGE_FONT_SIZE, PAGE_FONT_SIZE - 2, PAGE_FONT_SIZE - 4):
@@ -206,6 +252,8 @@ def _render_pages(message: str, base: Image.Image, top: int, color: RGB) -> byte
     lh = _line_height(font)
     per_page = max(1, (avail_h + LINE_GAP) // (lh + LINE_GAP))
     lines = [line for line in lines if line]
+    if not lines:
+        raise ValueError("Le message est vide")
     frames = []
     for start in range(0, len(lines), per_page):
         page = lines[start : start + per_page]
@@ -226,6 +274,8 @@ def _render_pages(message: str, base: Image.Image, top: int, color: RGB) -> byte
 
 def _render_scroll(message: str, base: Image.Image, top: int, color: RGB) -> bytes:
     """Texte défilant de droite à gauche sous le titre."""
+    if not message.strip():
+        raise ValueError("Le message est vide")
     font = _font(SCROLL_FONT_SIZE)
     probe = ImageDraw.Draw(base)
     text_w = _width(probe, message, font)
@@ -233,7 +283,8 @@ def _render_scroll(message: str, base: Image.Image, top: int, color: RGB) -> byt
     y = top + max(0, (SIZE - top - lh) // 2)
     distance = text_w + SIZE  # entre par la droite, sort par la gauche
 
-    step = 2
+    # Estime le pas initial selon la largeur pour éviter de générer des centaines de frames inutiles.
+    step = min(8, max(2, ((distance // 180) + 1) * 2))
     while True:
         frames = []
         for offset in range(0, distance + 1, step):
@@ -272,6 +323,7 @@ def _chevron(draw: ImageDraw.ImageDraw, x: int, pointing_left: bool, color: RGB)
     draw.ellipse([tip - r, mid - r, tip + r, mid + r], fill=color)
 
 
+@lru_cache(maxsize=16)
 def render_turn_signal(direction: str, color: RGB = SIGNAL_COLOR) -> bytes:
     """Clignotant animé : trois chevrons qui s'allument dans le sens du virage.
 
@@ -368,7 +420,7 @@ def render_rotation(
     return gif
 
 
-# --- Pictogrammes : sushi (mode livraison) et météo -----------------------------
+# --- Pictogrammes : sushi (mode livraison), météo et bibliothèque d'icônes --------
 
 WEATHER_KINDS = ("soleil", "nuageux", "pluie", "orage", "neige", "brouillard", "nuit")
 
@@ -389,6 +441,19 @@ HA_CONDITION_TO_KIND = {
     "windy": "nuageux",
     "windy-variant": "nuageux",
     "exceptional": "orage",
+}
+
+ICON_NAMES = ("heart", "warning", "battery", "bike", "stop", "coffee", "check", "smile")
+
+ICON_DEFAULT_COLORS: dict[str, RGB] = {
+    "heart": (255, 40, 80),
+    "warning": (255, 180, 0),
+    "battery": (0, 220, 90),
+    "bike": (0, 200, 255),
+    "stop": (230, 30, 30),
+    "coffee": (220, 150, 75),
+    "check": (0, 220, 90),
+    "smile": (255, 210, 0),
 }
 
 
@@ -421,27 +486,32 @@ def render_delivery(now_text: str, label: str = "Livraison", accent: RGB = (255,
     return _to_gif([img, _clock_page(now_text, (255, 255, 255))], [4000, 3000])
 
 
-def _sun(draw, cx, cy, r=9, color=(255, 200, 0)):
-    import math
-
+def _sun(
+    draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int = 9, color: RGB = (255, 200, 0)
+) -> None:
     draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=color)
     for i in range(8):
         a = i * math.pi / 4
         draw.line(
-            [cx + math.cos(a) * (r + 3), cy + math.sin(a) * (r + 3),
-             cx + math.cos(a) * (r + 7), cy + math.sin(a) * (r + 7)],
-            fill=color, width=2,
+            [
+                cx + math.cos(a) * (r + 3),
+                cy + math.sin(a) * (r + 3),
+                cx + math.cos(a) * (r + 7),
+                cy + math.sin(a) * (r + 7),
+            ],
+            fill=color,
+            width=2,
         )
 
 
-def _cloud(draw, cx, cy, color=(210, 220, 235)):
+def _cloud(draw: ImageDraw.ImageDraw, cx: int, cy: int, color: RGB = (210, 220, 235)) -> None:
     draw.ellipse([cx - 16, cy - 4, cx - 2, cy + 8], fill=color)
     draw.ellipse([cx - 9, cy - 11, cx + 7, cy + 5], fill=color)
     draw.ellipse([cx + 1, cy - 6, cx + 15, cy + 8], fill=color)
     draw.rectangle([cx - 10, cy + 1, cx + 9, cy + 8], fill=color)
 
 
-def _weather_icon(draw, kind: str) -> None:
+def _weather_icon(draw: ImageDraw.ImageDraw, kind: str) -> None:
     cx, cy = SIZE // 2, 22
     if kind == "soleil":
         _sun(draw, cx, cy)
@@ -457,19 +527,36 @@ def _weather_icon(draw, kind: str) -> None:
             draw.line([cx + dx, cy + 9, cx + dx - 3, cy + 15], fill=(80, 160, 255), width=2)
     elif kind == "orage":
         _cloud(draw, cx, cy - 2, color=(150, 160, 175))
-        draw.polygon([(cx + 1, cy + 6), (cx - 5, cy + 14), (cx, cy + 14), (cx - 3, cy + 20),
-                      (cx + 6, cy + 10), (cx + 1, cy + 10)], fill=(255, 220, 0))
+        draw.polygon(
+            [
+                (cx + 1, cy + 6),
+                (cx - 5, cy + 14),
+                (cx, cy + 14),
+                (cx - 3, cy + 20),
+                (cx + 6, cy + 10),
+                (cx + 1, cy + 10),
+            ],
+            fill=(255, 220, 0),
+        )
     elif kind == "neige":
         _cloud(draw, cx, cy - 2)
         for dx in (-8, 0, 8):
             draw.ellipse([cx + dx - 2, cy + 10, cx + dx + 2, cy + 14], fill=(255, 255, 255))
     else:  # brouillard
         for i, dy in enumerate((-6, 0, 6, 12)):
-            draw.line([cx - 14 + i % 2 * 3, cy + dy, cx + 14 - i % 2 * 3, cy + dy],
-                      fill=(180, 185, 195), width=3)
+            draw.line(
+                [cx - 14 + i % 2 * 3, cy + dy, cx + 14 - i % 2 * 3, cy + dy],
+                fill=(180, 185, 195),
+                width=3,
+            )
 
 
-def render_weather(kind: str, temperature: float | None = None, text: str | None = None) -> bytes:
+def render_weather(
+    kind: str,
+    temperature: float | None = None,
+    text: str | None = None,
+    temperature_unit: str = "°C",
+) -> bytes:
     """Pictogramme météo + température (+ petit texte optionnel)."""
     if kind not in WEATHER_KINDS:
         raise ValueError(f"Météo inconnue : {kind}")
@@ -477,13 +564,91 @@ def render_weather(kind: str, temperature: float | None = None, text: str | None
     _weather_icon(draw, kind)
     if temperature is not None:
         t = f"{round(temperature)}°"
-        cold = temperature < 10
-        color = (120, 190, 255) if cold else (255, 170, 60) if temperature >= 25 else (255, 255, 255)
+        is_fahrenheit = temperature_unit.upper().endswith("F")
+        temp_c = (temperature - 32.0) * 5.0 / 9.0 if is_fahrenheit else temperature
+        cold = temp_c < 10
+        color = (120, 190, 255) if cold else (255, 170, 60) if temp_c >= 25 else (255, 255, 255)
         font = _font(18 if text is None else 14)
-        draw.text(((SIZE - _width(draw, t, font)) // 2, 40 if text is None else 38), t, font=font, fill=color)
+        draw.text(
+            ((SIZE - _width(draw, t, font)) // 2, 40 if text is None else 38),
+            t,
+            font=font,
+            fill=color,
+        )
     if text:
         font = _font(9)
         while text and _width(draw, text, font) > SIZE - 2:
             text = text[:-1]
-        draw.text(((SIZE - _width(draw, text, font)) // 2, 54), text, font=font, fill=(200, 200, 200))
+        draw.text(
+            ((SIZE - _width(draw, text, font)) // 2, 54),
+            text,
+            font=font,
+            fill=(200, 200, 200),
+        )
+    return _to_gif([img])
+
+
+@lru_cache(maxsize=32)
+def render_icon(name: str, color: RGB | None = None) -> bytes:
+    """Rend une icône pixel-art 64×64 intégrée."""
+    if name not in ICON_NAMES:
+        raise ValueError(f"Icône inconnue : {name}")
+    c: RGB = tuple(color) if color is not None else ICON_DEFAULT_COLORS[name]
+    img, draw = _new_draw((0, 0, 0))
+
+    if name == "heart":
+        draw.ellipse([10, 12, 34, 36], fill=c)
+        draw.ellipse([30, 12, 54, 36], fill=c)
+        draw.polygon([(11, 27), (53, 27), (32, 54)], fill=c)
+        draw.ellipse([16, 17, 23, 24], fill=(255, 190, 205))
+    elif name == "warning":
+        draw.polygon([(32, 8), (57, 54), (7, 54)], fill=c)
+        draw.rectangle([29, 22, 35, 39], fill=(0, 0, 0))
+        draw.ellipse([28, 43, 36, 50], fill=(0, 0, 0))
+    elif name == "battery":
+        draw.rounded_rectangle([6, 18, 52, 46], radius=4, outline=c, width=4)
+        draw.rectangle([52, 26, 58, 38], fill=c)
+        for x in (13, 25, 37):
+            draw.rectangle([x, 24, x + 8, 40], fill=c)
+    elif name == "bike":
+        # Roues
+        draw.ellipse([6, 32, 26, 52], outline=c, width=3)
+        draw.ellipse([38, 32, 58, 52], outline=c, width=3)
+        # Cadre, guidon, selle
+        draw.line([(16, 42), (30, 26), (45, 26), (48, 42)], fill=c, width=3)
+        draw.line([(16, 42), (34, 42), (30, 26)], fill=c, width=3)
+        draw.line([(34, 42), (45, 26)], fill=c, width=3)
+        draw.line([(25, 22), (34, 22)], fill=c, width=3)  # selle
+        draw.line([(43, 20), (50, 20)], fill=c, width=3)  # guidon
+        draw.line([(45, 20), (45, 26)], fill=c, width=3)
+    elif name == "stop":
+        draw.polygon(
+            [(20, 6), (44, 6), (58, 20), (58, 44), (44, 58), (20, 58), (6, 44), (6, 20)],
+            fill=c,
+        )
+        font = _font(15)
+        label = "STOP"
+        draw.text(
+            ((SIZE - _width(draw, label, font)) // 2, 23),
+            label,
+            font=font,
+            fill=(255, 255, 255),
+        )
+    elif name == "coffee":
+        # Vapeur
+        for x in (20, 28, 36):
+            draw.line([(x, 10), (x - 2, 16), (x + 2, 21)], fill=(200, 200, 200), width=2)
+        # Tasse + anse + soucoupe
+        draw.rounded_rectangle([12, 25, 44, 48], radius=4, fill=c)
+        draw.arc([38, 28, 54, 44], start=270, end=90, fill=c, width=4)
+        draw.rectangle([8, 51, 50, 55], fill=c)
+    elif name == "check":
+        draw.ellipse([6, 6, 58, 58], outline=c, width=4)
+        draw.line([(17, 33), (28, 44), (47, 21)], fill=c, width=6)
+    elif name == "smile":
+        draw.ellipse([6, 6, 58, 58], fill=c)
+        draw.ellipse([19, 21, 26, 28], fill=(0, 0, 0))
+        draw.ellipse([38, 21, 45, 28], fill=(0, 0, 0))
+        draw.arc([18, 24, 46, 48], start=20, end=160, fill=(0, 0, 0), width=4)
+
     return _to_gif([img])

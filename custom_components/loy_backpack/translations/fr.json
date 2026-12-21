@@ -9,17 +9,28 @@
           "address": "Sac détecté"
         }
       },
+      "manual": {
+        "title": "Ajouter le sac manuellement",
+        "description": "Aucun sac détecté en Bluetooth. Saisis son adresse MAC Bluetooth (ex. AA:BB:CC:DD:EE:FF).",
+        "data": {
+          "address": "Adresse MAC Bluetooth",
+          "name": "Nom (facultatif)"
+        }
+      },
       "bluetooth_confirm": {
         "title": "Sac LED détecté",
         "description": "Ajouter {name} à Home Assistant ?"
       },
       "reconfigure": {
         "title": "Remplacer le sac",
-        "description": "Allume le nouveau sac et ferme l'appli LOY SPACE. Les entités et les automatisations sont conservées.",
+        "description": "Allume le nouveau sac et ferme l'appli LOY SPACE, ou saisis son adresse MAC Bluetooth. Les entités et automatisations sont conservées.",
         "data": {
-          "address": "Sac détecté"
+          "address": "Adresse Bluetooth du sac"
         }
       }
+    },
+    "error": {
+      "invalid_address": "Adresse MAC Bluetooth invalide (format attendu : AA:BB:CC:DD:EE:FF)."
     },
     "abort": {
       "already_configured": "Ce sac est déjà configuré.",
@@ -63,6 +74,22 @@
     "binary_sensor": {
       "a_portee": {
         "name": "À portée"
+      }
+    },
+    "image": {
+      "apercu": {
+        "name": "Aperçu de l'écran"
+      }
+    },
+    "sensor": {
+      "rssi": {
+        "name": "Force du signal"
+      },
+      "last_seen": {
+        "name": "Vu pour la dernière fois"
+      },
+      "last_transfer_duration": {
+        "name": "Durée du dernier transfert"
       }
     },
     "text": {
@@ -109,11 +136,15 @@
     },
     "afficher_image": {
       "name": "Afficher une image",
-      "description": "Affiche une image ou un GIF animé (redimensionné en 64×64).",
+      "description": "Affiche une image, un GIF animé ou une capture de caméra (redimensionné en 64×64).",
       "fields": {
         "chemin": {
           "name": "Chemin",
           "description": "Fichier image dans un dossier autorisé, par exemple /config/www/…"
+        },
+        "camera_entity_id": {
+          "name": "Entité caméra",
+          "description": "Entité caméra dont capturer un instantané."
         },
         "duree": {
           "name": "Durée",
@@ -128,6 +159,24 @@
         "couleur": {
           "name": "Couleur",
           "description": "Couleur de l'écran."
+        },
+        "duree": {
+          "name": "Durée",
+          "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché)."
+        }
+      }
+    },
+    "afficher_icone": {
+      "name": "Afficher une icône",
+      "description": "Affiche une icône pixel-art 64×64 intégrée sur l'écran du sac.",
+      "fields": {
+        "icone": {
+          "name": "Icône",
+          "description": "Icône intégrée à afficher."
+        },
+        "couleur": {
+          "name": "Couleur",
+          "description": "Couleur RGB personnalisée (couleur par défaut de l'icône sinon)."
         },
         "duree": {
           "name": "Durée",
@@ -197,7 +246,7 @@
         },
         "temperature": {
           "name": "Température",
-          "description": "En °C."
+          "description": "Température (utilise l'unité configurée dans Home Assistant)."
         },
         "texte": {
           "name": "Texte",
@@ -214,11 +263,26 @@
     "communication_error": {
       "message": "Communication avec le sac impossible : {error}"
     },
+    "out_of_range": {
+      "message": "Le sac n'est pas à portée Bluetooth."
+    },
     "invalid_content": {
       "message": "Contenu impossible à afficher sur le sac : {error}"
     },
     "path_not_allowed": {
       "message": "Chemin non autorisé : {path} (ajoute-le à allowlist_external_dirs ou place l'image dans /config/www)"
+    },
+    "image_source_required": {
+      "message": "Indique un chemin de fichier image ou une entité caméra."
+    },
+    "entity_not_found": {
+      "message": "L'entité {entity} est introuvable."
+    },
+    "weather_source_required": {
+      "message": "Indique une entité météo ou une condition météo."
+    },
+    "invalid_temperature": {
+      "message": "Température invalide : {value}."
     }
   },
   "selector": {
@@ -238,6 +302,18 @@
         "neige": "Neige",
         "brouillard": "Brouillard",
         "nuit": "Nuit claire"
+      }
+    },
+    "icone": {
+      "options": {
+        "heart": "Cœur",
+        "warning": "Alerte",
+        "battery": "Batterie",
+        "bike": "Vélo",
+        "stop": "Stop",
+        "coffee": "Café",
+        "check": "Validation",
+        "smile": "Sourire"
       }
     }
   }

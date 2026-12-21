@@ -1,8 +1,11 @@
 """Constantes de l'intégration Sac à dos LED (LOY SPACE)."""
 
+from __future__ import annotations
+
 DOMAIN = "loy_backpack"
 MANUFACTURER = "Shenzhen Yanse Technology (LOY SPACE)"
-MODEL = "Sac à dos LED 64×64"
+MODEL = "LED Backpack 64×64"
+DEFAULT_DEVICE_NAME = "LOY Backpack"
 
 NAME_PREFIX = "YS"
 SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
@@ -26,23 +29,33 @@ ATTR_BACKGROUND = "couleur_fond"
 ATTR_DURATION = "duree"
 ATTR_SCROLL = "defilement"
 ATTR_PATH = "chemin"
+ATTR_CAMERA = "camera_entity_id"
 ATTR_DIRECTION = "direction"
 ATTR_MESSAGES = "messages"
 ATTR_PAGE_DURATION = "duree_page"
+ATTR_WEATHER = "meteo"
+ATTR_ENTITY = "entite"
+ATTR_TEMPERATURE = "temperature"
+ATTR_ICON = "icone"
 
 SERVICE_SHOW_TEXT = "afficher_texte"
 SERVICE_SHOW_IMAGE = "afficher_image"
 SERVICE_SHOW_COLOR = "afficher_couleur"
+SERVICE_SHOW_ICON = "afficher_icone"
 SERVICE_CLEAR = "effacer"
 SERVICE_TURN_SIGNAL = "clignotant"
 SERVICE_ROTATION = "afficher_rotation"
 SERVICE_WEATHER = "afficher_meteo"
-ATTR_WEATHER = "meteo"
-ATTR_ENTITY = "entite"
-ATTR_TEMPERATURE = "temperature"
 
 # Clignotant : s'arrête tout seul (au cas où on oublie de l'éteindre).
 DEFAULT_SIGNAL_DURATION = 20
+
+# Limites
+MAX_IMAGE_FILE_BYTES = 10 * 1024 * 1024  # 10 Mo
+MAX_TEXT_ENTITY_LENGTH = 255
+
+# Carte Lovelace embarquée
+CARD_URL_PATH = "/loy_backpack/loy-backpack-card.js"
 
 # Après un envoi, on garde la connexion ouverte un moment (envois en rafale),
 # puis on la libère pour que l'appli du téléphone puisse se connecter.

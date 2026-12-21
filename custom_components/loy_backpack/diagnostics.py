@@ -24,6 +24,9 @@ async def async_get_config_entry_diagnostics(
         "connected": backpack.connected,
         "in_range": bluetooth.async_address_present(hass, backpack.address, connectable=True),
         "last_message": backpack.last_message,
+        "last_seen": backpack.last_seen.isoformat() if backpack.last_seen else None,
+        "last_transfer_duration": backpack.last_transfer_duration,
+        "has_preview_gif": backpack.last_gif is not None,
         "advertisement": (
             {
                 "name": info.name,

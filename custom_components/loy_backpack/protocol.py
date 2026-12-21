@@ -64,9 +64,7 @@ def build_image_packets(gif: bytes) -> list[bytes]:
         raise ValueError("GIF vide")
     total = (len(gif) + CHUNK_SIZE - 1) // CHUNK_SIZE
     if total > MAX_CHUNKS:
-        raise ValueError(
-            f"GIF trop lourd ({len(gif)} octets, maximum {MAX_GIF_BYTES})"
-        )
+        raise ValueError(f"GIF trop lourd ({len(gif)} octets, maximum {MAX_GIF_BYTES})")
     return [
         build_image_chunk(i, gif[i * CHUNK_SIZE : (i + 1) * CHUNK_SIZE], total)
         for i in range(total)

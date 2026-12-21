@@ -37,7 +37,7 @@ blueprint:
     messages:
       name: Messages
       description: Un message par ligne. « Titre | texte » affiche un titre au-dessus du texte.
-      default: "Cosmo Sushi | Livraison 🍣\nMerci ! | Bonne soirée"
+      default: "Livraison | En route\nMerci ! | Bonne soirée"
       selector:
         text:
           multiline: true

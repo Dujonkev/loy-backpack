@@ -95,7 +95,7 @@ actions:
                   entity_id: !input screen
                 data:
                   titre: EN TOURNÉE
-                  texte: "🛵 C'est parti !"
+                  texte: "C'est parti !"
                   couleur: !input color
                   duree: !input show_seconds
       - conditions:
@@ -112,7 +112,7 @@ actions:
               entity_id: !input screen
             data:
               titre: LIVRAISONS
-              texte: "📦 {{ trigger.to_state.state | int(0) }} aujourd'hui"
+              texte: "{{ trigger.to_state.state | int(0) }} aujourd'hui"
               couleur: !input color
               duree: !input show_seconds
       - conditions:
@@ -126,9 +126,10 @@ actions:
               - action: switch.turn_off
                 target:
                   entity_id: !input delivery_mode
-          - action: loy_backpack.effacer
-            target:
-              entity_id: !input screen
+            else:
+              - action: loy_backpack.effacer
+                target:
+                  entity_id: !input screen
 
 mode: queued
 max: 5
