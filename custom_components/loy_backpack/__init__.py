@@ -76,7 +76,9 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(CARD_URL_PATH, str(card_path), cache_headers=False)]
     )
-    add_extra_js_url(hass, CARD_URL_PATH)
+    # Sans le frontend (tests, installations minimales), la carte n'a rien à charger.
+    if "frontend" in hass.config.components:
+        add_extra_js_url(hass, CARD_URL_PATH)
     domain_data["frontend_registered"] = True
 
 

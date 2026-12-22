@@ -9,3 +9,4 @@ dbus-fast
 habluetooth
 aiousbwatcher
 pyserial
+PyTurboJPEG
