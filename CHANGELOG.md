@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.6.1
+
+- **Correction** : la carte se met à jour toute seule après une nouvelle version. Avant, le navigateur pouvait garder l'ancienne pendant des heures.
+
 ## 1.6.0
 
 - **Correction** : le sac répétait la dernière commande et l'intégration y voyait un refus (« Le sac a refusé les données : 0x36 »). L'envoi n'est plus signalé en erreur.
