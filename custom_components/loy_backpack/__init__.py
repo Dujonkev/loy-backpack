@@ -11,6 +11,7 @@ from homeassistant.const import CONF_ADDRESS, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, service
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
 from .const import (
@@ -81,7 +82,9 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
     )
     # Sans le frontend (tests, installations minimales), la carte n'a rien à charger.
     if "frontend" in hass.config.components:
-        add_extra_js_url(hass, CARD_URL_PATH)
+        # Le numéro de version force le rechargement de la carte après une mise à jour.
+        integration = await async_get_integration(hass, DOMAIN)
+        add_extra_js_url(hass, f"{CARD_URL_PATH}?v={integration.version}")
     domain_data["frontend_registered"] = True
 
 
