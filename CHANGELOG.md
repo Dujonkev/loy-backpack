@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.5.0
+
+- **Carte Lovelace intégrée** pour piloter le sac depuis le tableau de bord.
+- **Image « Aperçu de l'écran »** : ce qui est affiché sur le sac, visible dans Home Assistant.
+- **Nouvelles actions** : afficher une **image, un GIF animé ou une capture de caméra** (redimensionnés en 64×64) et afficher une **icône pixel-art** intégrée, avec couleur et durée au choix.
+- **Nouveaux capteurs** : force du signal, vu pour la dernière fois, durée du dernier transfert.
+- **Ajout manuel par adresse MAC** quand le sac n'est pas détecté en Bluetooth.
+- Connexion Bluetooth plus fiable (verrous, nouvelles tentatives, déconnexion propre en cas d'échec) ; détection du sac par son identifiant Bluetooth.
+- Icônes pour toutes les entités, diagnostics complétés, textes français et anglais complets.
+
 ## 1.4.0
 
 - **Reconfigurer** : remplace le sac par un autre sans perdre les entités ni les automatisations.
