@@ -65,6 +65,7 @@ class LoyBackpack:
         self._lock = asyncio.Lock()
         self._ack = asyncio.Event()
         self._last_status: int | None = None
+        self._sending_block = False
         self._disconnect_cancel: CALLBACK_TYPE | None = None
         self._disconnect_gen: int = 0
         self._revert_cancel: CALLBACK_TYPE | None = None
@@ -154,6 +155,10 @@ class LoyBackpack:
         parsed = protocol.parse_response(data)
         if parsed is not None:
             self._last_status = parsed[1]
+        else:
+            _LOGGER.debug("%s : trame sans statut : %s", self.name, bytes(data).hex())
+            if self._sending_block:
+                return  # le vrai accusé de réception du bloc suit
         self._ack.set()
 
     @callback
@@ -201,6 +206,7 @@ class LoyBackpack:
     async def _write(self, client: BleakClient, packet: bytes, wait_ack: bool) -> None:
         self._ack.clear()
         self._last_status = None
+        self._sending_block = len(packet) > 100
         await client.write_gatt_char(WRITE_UUID, packet, response=False)
         if not wait_ack:
             return

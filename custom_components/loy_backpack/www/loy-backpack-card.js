@@ -1,458 +1,280 @@
-/* LOY Backpack LED Matrix Lovelace Card */
+/* Sac à dos LED : carte Lovelace (licence MIT). */
+(() => {
+/* Socle commun des cartes Django (Dujonkev) : rendu, entités, thème et langue. */
+const esc = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const icon = (name) => `<ha-icon icon="mdi:${name}"></ha-icon>`;
+const BAD = new Set(["unknown", "unavailable", "", undefined, null]);
 
-const LOY_COLORS = [
-  { name: "White", rgb: [255, 255, 255], hex: "#ffffff" },
-  { name: "Red", rgb: [255, 50, 50], hex: "#ff3232" },
-  { name: "Orange", rgb: [255, 140, 0], hex: "#ff8c00" },
-  { name: "Yellow", rgb: [255, 215, 0], hex: "#ffd700" },
-  { name: "Green", rgb: [0, 220, 90], hex: "#00dc5a" },
-  { name: "Cyan", rgb: [0, 200, 255], hex: "#00c8ff" },
-  { name: "Blue", rgb: [60, 110, 255], hex: "#3c6eff" },
-  { name: "Pink", rgb: [255, 70, 150], hex: "#ff4696" },
-];
-
-const LOY_ICONS = [
-  { id: "heart", label: "Heart", symbol: "\u2665" },
-  { id: "warning", label: "Warning", symbol: "!" },
-  { id: "battery", label: "Battery", symbol: "\u26A1" },
-  { id: "bike", label: "Bike", symbol: "\u27A4" },
-  { id: "stop", label: "Stop", symbol: "\u25A0" },
-  { id: "coffee", label: "Coffee", symbol: "\u2615" },
-  { id: "check", label: "Check", symbol: "\u2713" },
-  { id: "smile", label: "Smile", symbol: "\u263A" },
-];
-
-class LoyBackpackCard extends HTMLElement {
+class DjCard extends HTMLElement {
+  /* À définir : static platform, anchor (translation_key repère), hero, texts ; body(). */
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._config = null;
-    this._hass = null;
-    this._selectedColor = LOY_COLORS[0].rgb;
-    this._rendered = false;
+    this._config = {};
+    this._ids = {};
+    this._sig = "";
+    this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
   }
 
-  static getStubConfig() {
+  static getStubConfig() { return {}; }
+
+  static getConfigForm() {
     return {
-      entity: "notify.loy_backpack_screen",
-      title: "LOY Backpack",
+      schema: [
+        { name: "title", selector: { text: {} } },
+        { name: "device", selector: { device: { integration: this.platform } } },
+      ],
     };
   }
 
   setConfig(config) {
-    if (!config || !config.entity) {
-      throw new Error("Please specify a LOY Backpack notify entity ('entity').");
-    }
-    this._config = {
-      title: "LOY Backpack",
-      duration: undefined,
-      ...config,
-    };
-    this._render();
-    this._updateState();
+    this._config = { ...(config || {}) };
+    this._sig = "";
+    if (this._hass) this._refresh();
   }
+
+  getCardSize() { return 6; }
+  getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
 
   set hass(hass) {
+    const first = !this._hass || this._hass.entities !== hass.entities;
     this._hass = hass;
-    if (!this._rendered && this._config) {
-      this._render();
-    }
-    this._updateState();
+    if (first) this._map();
+    this._refresh();
   }
 
-  getCardSize() {
-    return 5;
+  connectedCallback() {
+    this._timer = setInterval(() => this._refresh(true), 30000);
+  }
+  disconnectedCallback() { clearInterval(this._timer); }
+
+  get fr() { return (this._hass?.language || "fr").toLowerCase().startsWith("fr"); }
+  t(key) { const x = this.constructor.texts[key]; return x ? x[this.fr ? 0 : 1] : key; }
+
+  /* Entités retrouvées par leur rôle (translation_key) : renommer une entité ne casse rien. */
+  _map() {
+    const { platform, anchor, wide } = this.constructor;
+    const all = Object.values(this._hass.entities || {}).filter((e) => e.platform === platform);
+    const device = this._config.device || all.find((e) => e.translation_key === anchor)?.device_id;
+    this._device = device;
+    this._ids = {};
+    this._all = wide ? all : all.filter((e) => e.device_id === device);
+    for (const e of this._all) {
+      const key = `${e.entity_id.split(".")[0]}.${e.translation_key}`;
+      if (!(key in this._ids)) this._ids[key] = e.entity_id;
+    }
   }
 
-  _resolveSiblingEntity(domain, suffixes) {
-    if (!this._hass || !this._config?.entity) {
-      return null;
-    }
-    const notifyId = this._config.entity;
-    const objId = notifyId.includes(".") ? notifyId.split(".")[1] : notifyId;
-    const prefix = objId.replace(/_(ecran|screen)$/, "");
-    for (const suffix of suffixes) {
-      const candidate = `${domain}.${prefix}_${suffix}`;
-      if (this._hass.states[candidate]) {
-        return candidate;
-      }
-    }
-    return null;
+  id(key) { return this._ids[key]; }
+  st(key) { return this._hass.states[this._ids[key]]; }
+  ok(key) { const s = this.st(key); return s && !BAD.has(s.state) ? s : null; }
+  val(key) { return this.ok(key)?.state ?? null; }
+  num(key) { const v = parseFloat(this.val(key)); return Number.isFinite(v) ? v : null; }
+  on(key) { return this.val(key) === "on"; }
+  attr(key, name) { return this.st(key)?.attributes?.[name]; }
+  /* État affiché comme dans Home Assistant : traduit, avec unité. */
+  show(key) {
+    const s = this.ok(key);
+    if (!s) return "—";
+    return this._hass.formatEntityState ? this._hass.formatEntityState(s) : `${s.state} ${s.attributes.unit_of_measurement || ""}`.trim();
+  }
+  fmt(n, digits = 0) {
+    return n == null ? "—" : Number(n).toLocaleString(this.fr ? "fr-FR" : "en-GB", { maximumFractionDigits: digits });
+  }
+  minutes(m) {
+    if (m == null) return "—";
+    m = Math.round(m);
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+  }
+  ago(iso) {
+    const ms = Date.now() - Date.parse(iso);
+    if (!Number.isFinite(ms)) return "—";
+    const m = Math.max(0, Math.round(ms / 60000));
+    const txt = m < 1 ? null : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} ${this.fr ? "j" : "d"}`;
+    if (!txt) return this.fr ? "à l'instant" : "just now";
+    return this.fr ? `il y a ${txt}` : `${txt} ago`;
+  }
+  time(iso) { return new Date(iso).toLocaleTimeString(this.fr ? "fr-FR" : "en-GB", { hour: "2-digit", minute: "2-digit" }); }
+  day(iso) {
+    const d = new Date(iso), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 864e5);
+    if (days === 0) return this.fr ? "Aujourd'hui" : "Today";
+    if (days === 1) return this.fr ? "Hier" : "Yesterday";
+    return d.toLocaleDateString(this.fr ? "fr-FR" : "en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
 
-  _getImageEntityId() {
-    return (
-      this._config?.image_entity ||
-      this._resolveSiblingEntity("image", ["apercu", "screen_preview", "apercu_de_l_ecran"])
-    );
+  call(domain, service, data, target) {
+    return this._hass.callService(domain, service, data || {}, target).catch((err) => this.toast(err?.message || String(err)));
+  }
+  toast(message) {
+    this.dispatchEvent(new CustomEvent("hass-notification", { bubbles: true, composed: true, detail: { message } }));
+  }
+  more(entityId) {
+    if (entityId) this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } }));
   }
 
-  _getPresenceEntityId() {
-    return (
-      this._config?.presence_entity ||
-      this._resolveSiblingEntity("binary_sensor", ["a_portee", "in_range"])
-    );
+  _click(ev) {
+    const el = ev.composedPath().find((n) => n.dataset && (n.dataset.act || n.dataset.more));
+    if (!el || el.disabled) return;
+    if (el.dataset.more) return this.more(el.dataset.more);
+    this.act(el.dataset.act, el.dataset.arg, el);
+  }
+  act() {}
+
+  /* Confirmation en deux appuis pour les gestes sensibles. */
+  confirm(key) {
+    if (this._confirm === key) { this._confirm = null; clearTimeout(this._confirmTimer); return true; }
+    this._confirm = key;
+    clearTimeout(this._confirmTimer);
+    this._confirmTimer = setTimeout(() => { this._confirm = null; this._refresh(true); }, 4000);
+    this._refresh(true);
+    return false;
   }
 
-  _callService(service, data = {}) {
-    if (!this._hass || !this._config?.entity) {
-      return;
+  _refresh(force) {
+    if (!this._hass) return;
+    const sig = this._all?.map((e) => { const s = this._hass.states[e.entity_id]; return s ? s.state + s.last_updated : ""; }).join("|") + this._hass.language;
+    if (!force && sig === this._sig) return;
+    this._sig = sig;
+    // Une saisie en cours survit au nouveau rendu.
+    const active = this.shadowRoot.activeElement;
+    const inputs = [...this.shadowRoot.querySelectorAll("input[id]")].map((i) => [i.id, i.value, i === active, i.selectionStart]);
+    const missing = !this._all?.length;
+    const [a, b] = this.constructor.hero;
+    this.shadowRoot.innerHTML = `<style>${BASE_CSS}${this.constructor.css || ""}</style>
+      <ha-card style="--a:${a};--b:${b}">${missing ? `<div class="empty">${esc(this.t("missing"))}</div>` : this.body()}</ha-card>`;
+    for (const [id, value, focus, pos] of inputs) {
+      const el = this.shadowRoot.getElementById(id);
+      if (!el) continue;
+      el.value = value;
+      if (focus) { el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* champ sans sélection */ } }
     }
-    const payload = { ...data };
-    if (
-      this._config.duration !== undefined &&
-      payload.duree === undefined &&
-      service !== "effacer"
-    ) {
-      payload.duree = this._config.duration;
-    }
-    this._hass.callService("loy_backpack", service, payload, {
-      entity_id: this._config.entity,
-    });
+    this.after?.();
   }
 
-  _sendMessage() {
-    const input = this.shadowRoot?.getElementById("msg-input");
-    if (!input) {
-      return;
-    }
-    const text = input.value.trim();
-    if (!text) {
-      this._callService("effacer");
-      return;
-    }
-    this._callService("afficher_texte", {
-      texte: text,
-      couleur: this._selectedColor,
-    });
-    input.value = "";
+  /* Morceaux réutilisés. */
+  tile(ic, value, label, key, tone = "") {
+    const id = key && this.id(key);
+    return `<${id ? `button data-more="${esc(id)}"` : "div"} class="tile ${tone}">${icon(ic)}<b>${esc(value)}</b><small>${esc(label)}</small></${id ? "button" : "div"}>`;
   }
-
-  _render() {
-    if (!this.shadowRoot || !this._config) {
-      return;
-    }
-    this._rendered = true;
-    this.shadowRoot.innerHTML = "";
-
-    const style = document.createElement("style");
-    style.textContent = `
-      ha-card {
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-      }
-      .header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-      .title {
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: var(--primary-text-color);
-      }
-      .badge {
-        font-size: 0.75rem;
-        font-weight: 600;
-        padding: 3px 9px;
-        border-radius: 999px;
-        background: var(--divider-color, rgba(127,127,127,0.2));
-        color: var(--secondary-text-color);
-      }
-      .badge.online {
-        background: rgba(0, 200, 90, 0.18);
-        color: var(--success-color, #2e7d32);
-      }
-      .preview-wrap {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-      }
-      .bezel {
-        width: 176px;
-        height: 176px;
-        padding: 10px;
-        border-radius: 16px;
-        background: #0d0f12;
-        box-shadow: inset 0 0 0 2px rgba(255,255,255,0.08), 0 4px 12px rgba(0,0,0,0.3);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .screen {
-        width: 100%;
-        height: 100%;
-        image-rendering: pixelated;
-        image-rendering: crisp-edges;
-        border-radius: 8px;
-        background: #000;
-        object-fit: contain;
-      }
-      .caption {
-        font-size: 0.8rem;
-        color: var(--secondary-text-color);
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-height: 1.1em;
-      }
-      .input-row {
-        display: flex;
-        gap: 8px;
-      }
-      input[type="text"] {
-        flex: 1;
-        min-width: 0;
-        padding: 8px 12px;
-        border-radius: 10px;
-        border: 1px solid var(--divider-color, rgba(127,127,127,0.35));
-        background: var(--card-background-color, transparent);
-        color: var(--primary-text-color);
-        font-size: 0.92rem;
-        outline: none;
-      }
-      input[type="text"]:focus {
-        border-color: var(--primary-color);
-      }
-      button {
-        border: 1px solid var(--divider-color, rgba(127,127,127,0.28));
-        background: var(--secondary-background-color, rgba(127,127,127,0.12));
-        color: var(--primary-text-color);
-        border-radius: 10px;
-        padding: 8px 12px;
-        font-size: 0.85rem;
-        font-weight: 500;
-        cursor: pointer;
-        transition: transform 0.08s ease, background 0.15s ease;
-      }
-      button:active {
-        transform: scale(0.96);
-      }
-      button.primary {
-        background: var(--primary-color);
-        color: var(--text-primary-color, #fff);
-        border-color: transparent;
-      }
-      button.signal {
-        background: rgba(255, 140, 0, 0.14);
-        border-color: rgba(255, 140, 0, 0.45);
-        font-weight: 600;
-      }
-      .colors {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-      .chip {
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        padding: 0;
-        border: 2px solid rgba(127,127,127,0.4);
-      }
-      .chip.active {
-        box-shadow: 0 0 0 2px var(--card-background-color, #fff), 0 0 0 4px var(--primary-color);
-      }
-      .row-3 {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-      }
-      .icons {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px;
-      }
-      .icon-btn {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-        padding: 6px 4px;
-        font-size: 0.72rem;
-      }
-      .icon-btn span.sym {
-        font-size: 1rem;
-        line-height: 1.1;
-      }
-      .footer {
-        display: flex;
-        justify-content: stretch;
-      }
-      .footer button {
-        width: 100%;
-      }
-    `;
-
-    const card = document.createElement("ha-card");
-
-    // Header
-    const header = document.createElement("div");
-    header.className = "header";
-    const titleEl = document.createElement("div");
-    titleEl.className = "title";
-    titleEl.textContent = this._config.title || "LOY Backpack";
-    const badgeEl = document.createElement("div");
-    badgeEl.id = "status-badge";
-    badgeEl.className = "badge";
-    badgeEl.textContent = "—";
-    header.append(titleEl, badgeEl);
-
-    // 64x64 Live Preview
-    const previewWrap = document.createElement("div");
-    previewWrap.className = "preview-wrap";
-    const bezel = document.createElement("div");
-    bezel.className = "bezel";
-    const img = document.createElement("img");
-    img.id = "screen-img";
-    img.className = "screen";
-    img.alt = "LOY Backpack 64x64 preview";
-    bezel.appendChild(img);
-    const caption = document.createElement("div");
-    caption.id = "screen-caption";
-    caption.className = "caption";
-    previewWrap.append(bezel, caption);
-
-    // Quick Message Input
-    const inputRow = document.createElement("div");
-    inputRow.className = "input-row";
-    const input = document.createElement("input");
-    input.id = "msg-input";
-    input.type = "text";
-    input.maxLength = 255;
-    input.placeholder = "Message…";
-    input.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter") {
-        this._sendMessage();
-      }
-    });
-    const sendBtn = document.createElement("button");
-    sendBtn.type = "button";
-    sendBtn.className = "primary";
-    sendBtn.textContent = "Send";
-    sendBtn.addEventListener("click", () => this._sendMessage());
-    inputRow.append(input, sendBtn);
-
-    // Color chips
-    const colorsRow = document.createElement("div");
-    colorsRow.className = "colors";
-    LOY_COLORS.forEach((entry, idx) => {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = idx === 0 ? "chip active" : "chip";
-      chip.title = entry.name;
-      chip.setAttribute("aria-label", entry.name);
-      chip.style.background = entry.hex;
-      chip.addEventListener("click", () => {
-        this._selectedColor = entry.rgb;
-        colorsRow.querySelectorAll(".chip").forEach((el) => el.classList.remove("active"));
-        chip.classList.add("active");
-      });
-      colorsRow.appendChild(chip);
-    });
-
-    // Turn signals
-    const signalsRow = document.createElement("div");
-    signalsRow.className = "row-3";
-    [
-      { dir: "gauche", label: "\u2190 Left" },
-      { dir: "detresse", label: "\u26A0 Hazard" },
-      { dir: "droite", label: "Right \u2192" },
-    ].forEach(({ dir, label }) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "signal";
-      btn.textContent = label;
-      btn.addEventListener("click", () => this._callService("clignotant", { direction: dir }));
-      signalsRow.appendChild(btn);
-    });
-
-    // Icon shortcuts
-    const iconsGrid = document.createElement("div");
-    iconsGrid.className = "icons";
-    LOY_ICONS.forEach(({ id, label, symbol }) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "icon-btn";
-      const sym = document.createElement("span");
-      sym.className = "sym";
-      sym.textContent = symbol;
-      const lbl = document.createElement("span");
-      lbl.textContent = label;
-      btn.append(sym, lbl);
-      btn.addEventListener("click", () => this._callService("afficher_icone", { icone: id }));
-      iconsGrid.appendChild(btn);
-    });
-
-    // Clear / Restore animation button
-    const footer = document.createElement("div");
-    footer.className = "footer";
-    const clearBtn = document.createElement("button");
-    clearBtn.type = "button";
-    clearBtn.textContent = "Restore default animation";
-    clearBtn.addEventListener("click", () => this._callService("effacer"));
-    footer.appendChild(clearBtn);
-
-    card.append(header, previewWrap, inputRow, colorsRow, signalsRow, iconsGrid, footer);
-    this.shadowRoot.append(style, card);
+  btn(act, ic, label, cls = "", arg = "") {
+    return `<button class="btn ${cls}" data-act="${act}" data-arg="${esc(arg)}">${ic ? icon(ic) : ""}<span>${esc(label)}</span></button>`;
   }
-
-  _updateState() {
-    if (!this._hass || !this.shadowRoot || !this._config) {
-      return;
-    }
-
-    const notifyState = this._hass.states[this._config.entity];
-    const caption = this.shadowRoot.getElementById("screen-caption");
-    if (caption) {
-      const currentMsg = notifyState?.attributes?.message_affiche;
-      caption.textContent = currentMsg ? String(currentMsg) : "Default animation";
-    }
-
-    const presenceId = this._getPresenceEntityId();
-    const presenceState = presenceId ? this._hass.states[presenceId] : null;
-    const badge = this.shadowRoot.getElementById("status-badge");
-    if (badge) {
-      if (presenceState) {
-        const online = presenceState.state === "on";
-        badge.textContent = online ? "In range" : "Out of range";
-        badge.className = online ? "badge online" : "badge";
-      } else {
-        badge.textContent = notifyState?.attributes?.connecte ? "Connected" : "Idle";
-        badge.className = notifyState?.attributes?.connecte ? "badge online" : "badge";
-      }
-    }
-
-    const imageId = this._getImageEntityId();
-    const imageState = imageId ? this._hass.states[imageId] : null;
-    const imgEl = this.shadowRoot.getElementById("screen-img");
-    if (imgEl && imageState?.attributes?.entity_picture) {
-      const pic = imageState.attributes.entity_picture;
-      if (imgEl.dataset.src !== pic) {
-        imgEl.dataset.src = pic;
-        imgEl.src = pic;
-      }
-    }
+  bar(pct, tone = "") {
+    return `<div class="bar ${tone}"><i style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></div>`;
   }
 }
 
-if (!customElements.get("loy-backpack-card")) {
-  customElements.define("loy-backpack-card", LoyBackpackCard);
-}
+const BASE_CSS = `
+:host{display:block}*{box-sizing:border-box}
+ha-card{--ic:color-mix(in srgb,var(--a) 72%,var(--primary-text-color));overflow:hidden;padding:0;color:var(--primary-text-color)}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;text-align:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+ha-icon{--mdc-icon-size:20px;display:inline-flex;flex:none}
+.hero{padding:18px;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));display:flex;flex-direction:column;gap:14px}
+.top{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}
+.name{font-size:20px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:13.5px;opacity:.9;margin-top:2px}
+.big{font-size:44px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:rgba(255,255,255,.2);font-size:13px;font-weight:600;white-space:nowrap}
+.pill ha-icon{--mdc-icon-size:16px}
+.row{display:flex;gap:10px;align-items:center}
+.in{padding:16px;display:flex;flex-direction:column;gap:12px}
+.h{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;margin-top:4px}
+.h small{font-weight:500;font-size:13px;color:var(--secondary-text-color)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:16px;background:var(--secondary-background-color,rgba(127,127,127,.1));min-width:0}
+.tile ha-icon{color:var(--ic);margin-bottom:4px}.tile b{font-size:17px;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tile small{font-size:12.5px;color:var(--secondary-text-color);line-height:1.25}
+.tile.warn ha-icon{color:var(--warning-color,#c77700)}.tile.bad ha-icon{color:var(--error-color,#d33)}.tile.good ha-icon{color:var(--success-color,#2e9d57)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{flex:1 1 0;min-width:88px;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border-radius:14px;font-size:14.5px;font-weight:650;background:var(--secondary-background-color,rgba(127,127,127,.12));transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--a);color:#fff}.btn.hot{background:var(--error-color,#d33);color:#fff}
+.hero .btn{background:rgba(255,255,255,.2);color:#fff}.hero .btn.main{background:#fff;color:var(--b)}.hero .btn.on{background:#fff;color:var(--b)}
+.bar{height:9px;border-radius:9px;background:var(--divider-color,rgba(127,127,127,.25));overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--a);transition:width .4s}.bar.good i{background:var(--success-color,#2e9d57)}.bar.warn i{background:var(--warning-color,#c77700)}
+.hero .bar{background:rgba(255,255,255,.28)}.hero .bar i{background:#fff}
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;width:100%}.item+.item{border-top:1px solid var(--divider-color,rgba(127,127,127,.2))}
+.item .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--secondary-background-color,rgba(127,127,127,.12));color:var(--ic)}
+.item b{display:block;font-size:14.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis}.item small{display:block;font-size:13px;color:var(--secondary-text-color)}
+.item .end{margin-left:auto;font-size:13.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{display:flex;gap:10px;align-items:center;padding:11px 13px;border-radius:14px;font-size:14px;background:color-mix(in srgb,var(--warning-color,#c77700) 18%,transparent)}
+.note.bad{background:color-mix(in srgb,var(--error-color,#d33) 16%,transparent)}
+.empty{padding:28px 18px;text-align:center;color:var(--secondary-text-color);font-size:14.5px}
+input[type=text]{flex:1;min-width:0;height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--divider-color,rgba(127,127,127,.35));background:var(--card-background-color,#fff);color:var(--primary-text-color);font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+`;
 
-window.customCards = window.customCards || [];
-if (!window.customCards.some((card) => card.type === "loy-backpack-card")) {
-  window.customCards.push({
-    type: "loy-backpack-card",
-    name: "LOY Backpack LED Matrix",
-    description: "Live 64x64 screen preview, quick messages, turn signals, and pixel-art icons.",
-    preview: true,
-  });
+const register = (type, cls, name, description, repo) => {
+  if (!customElements.get(type)) customElements.define(type, cls);
+  window.customCards = window.customCards || [];
+  if (!window.customCards.some((c) => c.type === type)) {
+    window.customCards.push({ type, name, description, preview: true, documentationURL: `https://github.com/Dujonkev/${repo}` });
+  }
+};
+
+const COLORS = [["Blanc", "White", [255, 255, 255]], ["Rouge", "Red", [255, 50, 50]], ["Orange", "Orange", [255, 140, 0]], ["Jaune", "Yellow", [255, 215, 0]], ["Vert", "Green", [0, 220, 90]], ["Cyan", "Cyan", [0, 200, 255]], ["Bleu", "Blue", [60, 110, 255]], ["Rose", "Pink", [255, 70, 150]]];
+const ICONS = [["heart", "heart", "Cœur", "Heart"], ["warning", "alert", "Alerte", "Warning"], ["battery", "battery", "Batterie", "Battery"], ["bike", "bike", "Vélo", "Bike"], ["stop", "octagon", "Stop", "Stop"], ["coffee", "coffee", "Café", "Coffee"], ["check", "check-circle", "OK", "OK"], ["smile", "emoticon-happy", "Sourire", "Smile"], ["tree", "pine-tree", "Sapin", "Tree"], ["gift", "gift", "Cadeau", "Gift"], ["snowflake", "snowflake", "Flocon", "Snow"], ["star", "star", "Étoile", "Star"]];
+
+class LoyBackpackCard extends DjCard {
+  static platform = "loy_backpack";
+  static anchor = "ecran";
+  static hero = ["#5f3dc4", "#0b7285"];
+  static texts = {
+    missing: ["Aucun sac LED trouvé.", "No LED backpack found."], near: ["À portée", "In range"], far: ["Hors de portée", "Out of range"], idle: ["Animation d'origine", "Original animation"], ph: ["Écris un message…", "Write a message…"], send: ["Envoyer", "Send"],
+    left: ["Gauche", "Left"], hazard: ["Détresse", "Hazard"], right: ["Droite", "Right"], icons: ["Icônes", "Icons"], count: ["Avant Noël", "To Christmas"], clear: ["Animation d'origine", "Original animation"], signals: ["Clignotants", "Turn signals"], xmas: ["Noël", "Christmas"],
+  };
+  static css = `.screen{width:min(200px,60%);aspect-ratio:1;margin:0 auto;padding:10px;border-radius:20px;background:#0b0d10;box-shadow:0 8px 24px rgba(0,0,0,.35)}.screen img,.screen div{width:100%;height:100%;border-radius:10px;background:#000;image-rendering:pixelated;display:grid;place-items:center;color:#5c6470}
+  .cap{text-align:center;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.colors{display:flex;justify-content:space-between;gap:6px}.c{width:34px;height:34px;border-radius:50%;border:2px solid var(--divider-color)}.c.on{box-shadow:0 0 0 2px var(--card-background-color,#fff),0 0 0 4px var(--a)}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.g{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:14px;font-size:12.5px;background:var(--secondary-background-color,rgba(127,127,127,.12))}.g ha-icon{--mdc-icon-size:24px;color:var(--ic)}.sig{background:color-mix(in srgb,#ff8c00 22%,transparent)}`;
+
+  setConfig(config) { this._color = this._color || 0; super.setConfig(config); }
+  get target() { return this._config.entity || this.id("notify.ecran"); }
+
+  body() {
+    const near = this._config.presence_entity ? this._hass.states[this._config.presence_entity]?.state === "on" : this._all.some((e) => e.entity_id.startsWith("binary_sensor.") && this._hass.states[e.entity_id]?.state === "on");
+    const image = this._hass.states[this._config.image_entity] || this._all.map((e) => e.entity_id.startsWith("image.") && this._hass.states[e.entity_id]).find(Boolean);
+    const pic = image?.attributes?.entity_picture, msg = this._hass.states[this.target]?.attributes?.message_affiche;
+    return `<div class="hero"><div class="top"><div class="grow name">${esc(this._config.title || this._hass.devices?.[this._device]?.name_by_user || this._hass.devices?.[this._device]?.name || "LOY")}</div><span class="pill">${icon(near ? "bluetooth-connect" : "bluetooth-off")}${esc(this.t(near ? "near" : "far"))}</span></div>
+        <div class="screen">${pic ? `<img src="${esc(pic)}" alt="">` : `<div>${icon("bag-personal")}</div>`}</div><div class="cap">${esc(msg || this.t("idle"))}</div></div>
+      <div class="in">
+        <div class="row"><input type="text" id="msg" maxlength="255" placeholder="${esc(this.t("ph"))}" aria-label="${esc(this.t("ph"))}"><button class="btn main" style="flex:none" data-act="send">${icon("send")}<span>${esc(this.t("send"))}</span></button></div>
+        <div class="colors">${COLORS.map(([fr, en, rgb], i) => `<button class="c ${i === this._color ? "on" : ""}" data-act="color" data-arg="${i}" aria-label="${this.fr ? fr : en}" style="background:rgb(${rgb})"></button>`).join("")}</div>
+        <div class="h"><span>${esc(this.t("signals"))}</span></div>
+        <div class="btns">${this.btn("sig", "arrow-left-bold", this.t("left"), "sig", "gauche")}${this.btn("sig", "hazard-lights", this.t("hazard"), "sig", "detresse")}${this.btn("sig", "arrow-right-bold", this.t("right"), "sig", "droite")}</div>
+        <div class="h"><span>${esc(this.t("icons"))}</span></div>
+        <div class="grid">${ICONS.map(([id, ic, fr, en]) => `<button class="g" data-act="icon" data-arg="${id}">${icon(ic)}<span>${this.fr ? fr : en}</span></button>`).join("")}</div>
+        <div class="btns">${this.btn("xmas", "calendar-clock", this.t("count"))}${this.btn("clear", "restore", this.t("clear"))}</div>
+      </div>`;
+  }
+  after() {
+    const input = this.shadowRoot.getElementById("msg");
+    if (input) input.onkeydown = (ev) => { if (ev.key === "Enter") this.act("send"); };
+  }
+  _svc(service, data = {}) {
+    if (this._config.duration !== undefined && service !== "effacer") data.duree = this._config.duration;
+    this.call("loy_backpack", service, data, { entity_id: this.target });
+  }
+  act(what, arg) {
+    const couleur = COLORS[this._color][2];
+    if (what === "color") { this._color = Number(arg); this._refresh(true); }
+    if (what === "send") {
+      const input = this.shadowRoot.getElementById("msg"), texte = input.value.trim();
+      if (!texte) return input.focus();
+      input.value = "";
+      this._svc("afficher_texte", { texte, couleur });
+    }
+    if (what === "sig") this._svc("clignotant", { direction: arg });
+    if (what === "icon") this._svc("afficher_icone", { icone: arg });
+    if (what === "clear") this._svc("effacer");
+    if (what === "xmas") {
+      const now = new Date(), past = now.getMonth() === 11 && now.getDate() > 25;
+      this._svc("compte_a_rebours", { date: `${now.getFullYear() + (past ? 1 : 0)}-12-25`, evenement: this.t("xmas"), couleur });
+    }
+  }
 }
+register("loy-backpack-card", LoyBackpackCard, "Sac à dos LED LOY", "Aperçu 64×64, messages, clignotants et icônes.", "loy-backpack");
+})();

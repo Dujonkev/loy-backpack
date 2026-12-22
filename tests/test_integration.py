@@ -105,6 +105,10 @@ class FakeClient:
 
     async def write_gatt_char(self, uuid, data, response=False):
         self.writes.append(bytes(data))
+        # Le sac répète la commande finale au lieu de l'acquitter.
+        if bytes(data) == protocol.FINALIZE:
+            self._cb(None, bytearray(data))
+            return
         # ACK OK immédiat
         self._cb(None, bytearray(bytes.fromhex("aa55ffff07000000818200") + b"\0\0"))
 

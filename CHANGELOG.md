@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.6.0
+
+- **Correction** : le sac répétait la dernière commande et l'intégration y voyait un refus (« Le sac a refusé les données : 0x36 »). L'envoi n'est plus signalé en erreur.
+- **Compte à rebours** : nouvelle action `loy_backpack.compte_a_rebours` (« J-3 » et le nom de l'événement).
+- **Icônes de fêtes** : sapin, cadeau, flocon et étoile.
+- **Carte refaite**, en français et en anglais : aperçu de l'écran, message en couleur, clignotants, douze icônes et compte à rebours de Noël.
+
 ## 1.5.0
 
 - **Carte Lovelace intégrée** pour piloter le sac depuis le tableau de bord.

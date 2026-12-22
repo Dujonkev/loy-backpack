@@ -192,3 +192,16 @@ def test_render_icon_all_and_custom_color():
 
     with pytest.raises(ValueError):
         render.render_icon("unknown_icon")
+
+
+def test_render_countdown() -> None:
+    for days in (0, 3, 365):
+        img = Image.open(BytesIO(render.render_countdown(days, "Réveillon de Noël")))
+        assert img.size == (64, 64)
+    with pytest.raises(ValueError):
+        render.render_countdown(-1, "Noël")
+
+
+def test_christmas_icons_exist() -> None:
+    for name in ("tree", "gift", "snowflake", "star"):
+        assert name in render.ICON_NAMES

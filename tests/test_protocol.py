@@ -66,6 +66,8 @@ def test_parse_response_valid_and_invalid():
     assert protocol.parse_response(raw) == (0x1234, protocol.STATUS_OK)
     raw_err = bytes.fromhex("aa55ffff07000100818209")
     assert protocol.parse_response(raw_err) == (0x0001, 0x09)
+    # Écho de la commande finale : ce n'est pas un refus (0x36 vient de la commande 3603).
+    assert protocol.parse_response(protocol.FINALIZE) is None
     assert protocol.parse_response(b"") is None
     assert protocol.parse_response(b"\x00" * 12) is None
     assert protocol.parse_response(bytes.fromhex("aa55ffff")) is None

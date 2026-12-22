@@ -72,7 +72,11 @@ def build_image_packets(gif: bytes) -> list[bytes]:
 
 
 def parse_response(data: bytes | bytearray) -> tuple[int, int] | None:
-    """Décode un accusé de réception : (écho, statut) ou None."""
-    if len(data) >= 11 and data[0] == 0xAA and data[1] == 0x55:
+    """Décode un accusé de réception : (écho, statut) ou None.
+
+    Seules les trames marquées 0x81 portent un statut. Le sac renvoie aussi des trames
+    « c1 02 » qui répètent une commande : leur 11e octet n'est pas un code d'erreur.
+    """
+    if len(data) >= 11 and data[0] == 0xAA and data[1] == 0x55 and data[8] == 0x81:
         return (data[5] << 8) | data[6], data[10]
     return None

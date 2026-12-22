@@ -93,6 +93,10 @@ afficher_icone:
             - coffee
             - check
             - smile
+            - tree
+            - gift
+            - snowflake
+            - star
     couleur:
       selector:
         color_rgb:
@@ -199,6 +203,32 @@ afficher_meteo:
       example: Home
       selector:
         text:
+    duree:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          unit_of_measurement: s
+          mode: box
+
+compte_a_rebours:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify
+  fields:
+    date:
+      required: true
+      selector:
+        date:
+    evenement:
+      required: true
+      example: Noël
+      selector:
+        text:
+    couleur:
+      selector:
+        color_rgb:
     duree:
       selector:
         number:
