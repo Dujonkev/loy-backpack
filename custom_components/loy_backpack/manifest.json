@@ -2,7 +2,8 @@
   "domain": "loy_backpack",
   "name": "Sac à dos LED (LOY SPACE)",
   "after_dependencies": [
-    "frontend"
+    "frontend",
+    "http"
   ],
   "bluetooth": [
     {
@@ -33,7 +34,6 @@
     "bleak_retry_connector"
   ],
   "requirements": [
-    "pillow",
     "bleak-retry-connector"
   ],
   "version": "1.5.0"
