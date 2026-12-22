@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date as Date
 from typing import Any
 
 from homeassistant.components import camera
@@ -9,6 +10,7 @@ from homeassistant.components.notify import NotifyEntity, NotifyEntityFeature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import LoyConfigEntry, render
 from .const import (
@@ -108,6 +110,20 @@ class LoyNotifyEntity(LoyEntity, NotifyEntity):
             tuple(couleur) if couleur is not None else None,
             duration=duree,
             label=f"icône {icone}",
+        )
+
+    async def async_show_countdown(
+        self, date: Date, evenement: str, couleur=None, duree: float | None = None
+    ) -> None:
+        """Nombre de jours avant une date (« J-3 Noël »)."""
+        days = (date - dt_util.now().date()).days
+        await self._send(
+            render.render_countdown,
+            days,
+            evenement,
+            tuple(couleur) if couleur is not None else (255, 210, 0),
+            duration=duree,
+            label=f"J-{days} {evenement}" if days else f"Jour J {evenement}",
         )
 
     async def async_show_image(

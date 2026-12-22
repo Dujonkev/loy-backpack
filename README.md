@@ -65,7 +65,7 @@ Prérequis : Home Assistant **2025.6 ou ultérieur** et un adaptateur ou proxy B
 | 💬 **Notifications** | Chaque notification Home Assistant s'affiche sur le sac, avec un titre en jaune en option. |
 | 🔤 **Texte lisible** | Texte court en grand et centré; texte long découpé en pages (toutes les 2,5 s) ou défilant. Accents français pris en charge. |
 | 🖼️ **Images, GIF et caméras** | PNG (avec transparence), JPG, GIF animé ou capture directe d'une entité `camera.*`, redimensionnés en 64×64. |
-| 🎨 **Icônes pixel-art** | 8 icônes 64×64 intégrées (`heart`, `warning`, `battery`, `bike`, `stop`, `coffee`, `check`, `smile`) avec couleur personnalisable. |
+| 🎨 **Icônes pixel-art** | 12 icônes 64×64 intégrées (`heart`, `warning`, `battery`, `bike`, `stop`, `coffee`, `check`, `smile`, `tree`, `gift`, `snowflake`, `star`) avec couleur personnalisable. |
 | 📺 **Aperçu en direct** | Entité `image` affichant en temps réel le dernier GIF envoyé sur le sac, accompagnée d'une carte Lovelace dédiée (`custom:loy-backpack-card`). |
 | 🌦️ **Météo** | Pictogramme (soleil, pluie, orage, neige…) et température (°C ou °F) à partir d'une entité `weather`. |
 | 🔁 **Rotation** | Plusieurs messages qui s'enchaînent en boucle, envoyés en une fois. |
@@ -98,7 +98,8 @@ Toutes ciblent l'entité `notify.…_ecran` du sac.
 | `loy_backpack.afficher_texte` | `texte`, `titre`, `couleur`, `couleur_fond`, `duree`, `defilement` |
 | `loy_backpack.afficher_image` | `chemin` (PNG, JPG, GIF animé dans un dossier autorisé) ou `camera_entity_id` (`camera.*`), `duree` |
 | `loy_backpack.afficher_couleur` | `couleur`, `duree` : remplit l'écran d'une couleur |
-| `loy_backpack.afficher_icone` | `icone` (`heart`, `warning`, `battery`, `bike`, `stop`, `coffee`, `check`, `smile`), `couleur`, `duree` |
+| `loy_backpack.afficher_icone` | `icone` (`heart`, `warning`, `battery`, `bike`, `stop`, `coffee`, `check`, `smile`, `tree`, `gift`, `snowflake`, `star`), `couleur`, `duree` |
+| `loy_backpack.compte_a_rebours` | `date`, `evenement`, `couleur`, `duree` : affiche « J-3 » et le nom de l'événement |
 | `loy_backpack.afficher_rotation` | `messages` (liste), `duree_page` |
 | `loy_backpack.afficher_meteo` | `entite` (`weather.…`), `texte`, `duree` |
 | `loy_backpack.clignotant` | `direction` : `gauche`, `droite` ou `detresse` |
@@ -230,6 +231,8 @@ Remplacez `ys0000000000` par l'identifiant de votre sac (visible dans le nom de 
 ## 🎨 Carte prête à l'emploi
 
 ### Carte Lovelace intégrée (`custom:loy-backpack-card`)
+
+<p align="center"><img src="docs/carte.png" alt="Carte Sac à dos LED, thèmes clair et sombre" width="720"></p>
 
 L'intégration enregistre automatiquement une carte dédiée avec aperçu en direct 64×64, saisie rapide de message + sélecteur de couleur, boutons de clignotants, raccourcis d'icônes pixel-art et bouton d'effacement :
 

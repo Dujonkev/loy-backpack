@@ -46,6 +46,9 @@ SERVICE_CLEAR = "effacer"
 SERVICE_TURN_SIGNAL = "clignotant"
 SERVICE_ROTATION = "afficher_rotation"
 SERVICE_WEATHER = "afficher_meteo"
+SERVICE_COUNTDOWN = "compte_a_rebours"
+ATTR_DATE = "date"
+ATTR_EVENT = "evenement"
 
 # Clignotant : s'arrête tout seul (au cas où on oublie de l'éteindre).
 DEFAULT_SIGNAL_DURATION = 20

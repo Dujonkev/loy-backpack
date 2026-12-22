@@ -78,6 +78,9 @@
     },
     "afficher_meteo": {
       "service": "mdi:weather-partly-cloudy"
+    },
+    "compte_a_rebours": {
+      "service": "mdi:calendar-clock"
     }
   }
 }

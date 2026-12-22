@@ -257,6 +257,28 @@
           "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché)."
         }
       }
+    },
+    "compte_a_rebours": {
+      "name": "Afficher un compte à rebours",
+      "description": "Affiche le nombre de jours avant une date, avec le nom de l'événement.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Jour de l'événement."
+        },
+        "evenement": {
+          "name": "Événement",
+          "description": "Nom affiché sous le compte à rebours."
+        },
+        "couleur": {
+          "name": "Couleur",
+          "description": "Couleur du compte à rebours."
+        },
+        "duree": {
+          "name": "Durée",
+          "description": "Secondes avant le retour à l'animation d'origine (0 = reste affiché)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -313,7 +335,11 @@
         "stop": "Stop",
         "coffee": "Café",
         "check": "Validation",
-        "smile": "Sourire"
+        "smile": "Sourire",
+        "tree": "Sapin",
+        "gift": "Cadeau",
+        "snowflake": "Flocon",
+        "star": "Étoile"
       }
     }
   }

@@ -443,7 +443,20 @@ HA_CONDITION_TO_KIND = {
     "exceptional": "orage",
 }
 
-ICON_NAMES = ("heart", "warning", "battery", "bike", "stop", "coffee", "check", "smile")
+ICON_NAMES = (
+    "heart",
+    "warning",
+    "battery",
+    "bike",
+    "stop",
+    "coffee",
+    "check",
+    "smile",
+    "tree",
+    "gift",
+    "snowflake",
+    "star",
+)
 
 ICON_DEFAULT_COLORS: dict[str, RGB] = {
     "heart": (255, 40, 80),
@@ -454,7 +467,48 @@ ICON_DEFAULT_COLORS: dict[str, RGB] = {
     "coffee": (220, 150, 75),
     "check": (0, 220, 90),
     "smile": (255, 210, 0),
+    "tree": (0, 180, 70),
+    "gift": (230, 30, 50),
+    "snowflake": (150, 220, 255),
+    "star": (255, 210, 0),
 }
+
+
+def _star(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int, color: RGB) -> None:
+    """Étoile à cinq branches."""
+    points = []
+    for i in range(10):
+        a = math.radians(36 * i - 90)
+        radius = r if i % 2 == 0 else r * 0.42
+        points.append((cx + radius * math.cos(a), cy + radius * math.sin(a)))
+    draw.polygon(points, fill=color)
+
+
+def render_countdown(days: int, label: str, color: RGB = (255, 210, 0)) -> bytes:
+    """Compte à rebours : « J-3 » en grand et le nom de l'événement dessous."""
+    if days < 0:
+        raise ValueError("la date est déjà passée")
+    img, draw = _new_draw((0, 0, 0))
+    big = "JOUR J" if days == 0 else f"J-{days}"
+    size = 28
+    while size > 10 and _width(draw, big, _font(size)) > SIZE - 4:
+        size -= 1
+    font = _font(size)
+    draw.text(
+        ((SIZE - _width(draw, big, font)) // 2, 24 - _line_height(font) // 2),
+        big,
+        font=font,
+        fill=color,
+    )
+    small = _font(11)
+    lines = _wrap(draw, label, small, SIZE - 2) or [label]
+    for i, line in enumerate(lines[:2]):
+        while line and _width(draw, line, small) > SIZE - 2:
+            line = line[:-1]
+        y = (44 if len(lines) == 1 else 39) + i * 12
+        x = (SIZE - _width(draw, line, small)) // 2
+        draw.text((x, y), line, font=small, fill=(255, 255, 255))
+    return _to_gif([img])
 
 
 def _sushi(draw: ImageDraw.ImageDraw, cx: int, cy: int) -> None:
@@ -650,5 +704,34 @@ def render_icon(name: str, color: RGB | None = None) -> bytes:
         draw.ellipse([19, 21, 26, 28], fill=(0, 0, 0))
         draw.ellipse([38, 21, 45, 28], fill=(0, 0, 0))
         draw.arc([18, 24, 46, 48], start=20, end=160, fill=(0, 0, 0), width=4)
+    elif name == "tree":
+        draw.rectangle([28, 52, 36, 60], fill=(130, 75, 35))
+        for top, half, bottom in ((10, 13, 26), (20, 19, 40), (32, 25, 53)):
+            draw.polygon([(32, top), (32 + half, bottom), (32 - half, bottom)], fill=c)
+        baubles = ((26, 22, 0), (38, 33, 1), (24, 37, 2), (43, 47, 0), (31, 46, 1), (17, 48, 2))
+        for x, y, i in baubles:
+            fill = ((255, 60, 60), (255, 210, 0), (90, 180, 255))[i]
+            draw.ellipse([x - 2, y - 2, x + 2, y + 2], fill=fill)
+        _star(draw, 32, 9, 7, (255, 220, 0))
+    elif name == "gift":
+        ribbon = (255, 215, 60)
+        draw.rectangle([11, 32, 53, 57], fill=c)
+        draw.rectangle([7, 22, 57, 32], fill=c)
+        draw.rectangle([28, 22, 36, 57], fill=ribbon)
+        draw.ellipse([14, 8, 32, 22], outline=ribbon, width=4)
+        draw.ellipse([32, 8, 50, 22], outline=ribbon, width=4)
+        draw.line([(7, 33), (57, 33)], fill=(0, 0, 0), width=1)
+    elif name == "snowflake":
+        for i in range(6):
+            a = math.radians(60 * i - 90)
+            tip = (32 + 27 * math.cos(a), 32 + 27 * math.sin(a))
+            draw.line([(32, 32), tip], fill=c, width=3)
+            base = (32 + 16 * math.cos(a), 32 + 16 * math.sin(a))
+            for side in (-1, 1):
+                b = a + side * math.radians(45)
+                end = (base[0] + 9 * math.cos(b), base[1] + 9 * math.sin(b))
+                draw.line([base, end], fill=c, width=2)
+    elif name == "star":
+        _star(draw, 32, 34, 29, c)
 
     return _to_gif([img])

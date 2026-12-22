@@ -257,6 +257,28 @@
           "description": "Seconds before the default animation comes back (0 = stays)."
         }
       }
+    },
+    "compte_a_rebours": {
+      "name": "Show a countdown",
+      "description": "Shows the number of days left before a date, with the event name.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the event."
+        },
+        "evenement": {
+          "name": "Event",
+          "description": "Name shown under the countdown."
+        },
+        "couleur": {
+          "name": "Color",
+          "description": "Color of the countdown."
+        },
+        "duree": {
+          "name": "Duration",
+          "description": "Seconds before the original animation returns (0 = stays on)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -313,7 +335,11 @@
         "stop": "Stop",
         "coffee": "Coffee",
         "check": "Check",
-        "smile": "Smile"
+        "smile": "Smile",
+        "tree": "Christmas tree",
+        "gift": "Gift",
+        "snowflake": "Snowflake",
+        "star": "Star"
       }
     }
   }
