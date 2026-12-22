@@ -1,0 +1,21 @@
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "ASYNC",
+    "PERF",
+]
+ignore = [
+    "E501",
+]
+
+[lint.isort]
+force-sort-within-sections = true
+combine-as-imports = true

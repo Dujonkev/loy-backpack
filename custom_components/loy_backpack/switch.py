@@ -5,17 +5,16 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from homeassistant.components import bluetooth
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from . import LoyConfigEntry, render
-from .const import DOMAIN
 from .device import BackpackError
-from .entity import LoyEntity
+from .entity import LoyEntity, raise_backpack_error
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 1
@@ -38,7 +37,19 @@ class LoyDeliverySwitch(LoyEntity, SwitchEntity):
     def is_on(self) -> bool:
         return self._unsub is not None
 
-    async def _push(self, _now=None) -> None:
+    async def _push(self, _now: Any = None) -> None:
+        if _now is not None:
+            if self.backpack.has_active_revert:
+                _LOGGER.debug(
+                    "Mode livraison : affichage temporaire en cours, mise à jour reportée"
+                )
+                return
+            if not bluetooth.async_address_present(
+                self.hass, self.backpack.address, connectable=True
+            ):
+                _LOGGER.debug("Mode livraison : sac hors de portée, envoi ignoré")
+                return
+
         gif = await self.hass.async_add_executor_job(
             render.render_delivery, dt_util.now().strftime("%H:%M")
         )
@@ -46,11 +57,7 @@ class LoyDeliverySwitch(LoyEntity, SwitchEntity):
             await self.backpack.async_send_gif(gif, 0, "mode livraison")
         except BackpackError as err:
             if _now is None:
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN,
-                    translation_key="communication_error",
-                    translation_placeholders={"error": str(err)},
-                ) from err
+                raise_backpack_error(err)
             # En tournée, le sac peut sortir de portée : on réessaie la minute suivante.
             _LOGGER.debug("Mode livraison : envoi impossible : %s", err)
 
@@ -66,11 +73,7 @@ class LoyDeliverySwitch(LoyEntity, SwitchEntity):
         try:
             await self.backpack.async_clear()
         except BackpackError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="communication_error",
-                translation_placeholders={"error": str(err)},
-            ) from err
+            raise_backpack_error(err)
 
     def _stop(self) -> None:
         if self._unsub:

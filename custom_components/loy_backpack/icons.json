@@ -24,6 +24,22 @@
         "default": "mdi:bluetooth-connect"
       }
     },
+    "image": {
+      "apercu": {
+        "default": "mdi:monitor-screenshot"
+      }
+    },
+    "sensor": {
+      "rssi": {
+        "default": "mdi:signal"
+      },
+      "last_seen": {
+        "default": "mdi:clock-outline"
+      },
+      "last_transfer_duration": {
+        "default": "mdi:timer-outline"
+      }
+    },
     "text": {
       "message": {
         "default": "mdi:message-text-outline"
@@ -47,6 +63,9 @@
     },
     "afficher_couleur": {
       "service": "mdi:palette"
+    },
+    "afficher_icone": {
+      "service": "mdi:emoticon-outline"
     },
     "effacer": {
       "service": "mdi:restore"

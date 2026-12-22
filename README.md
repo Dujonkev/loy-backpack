@@ -53,7 +53,7 @@ Compatible avec les sacs pilotés par l'appli **LOY SPACE** : Nyan Gear, LOY Bag
    target:
      entity_id: notify.ys0000000000_ecran
    data:
-     message: Salut 👋
+     message: Salut !
    ```
 
 Prérequis : Home Assistant **2025.6 ou ultérieur** et un adaptateur ou proxy Bluetooth à portée du sac.
@@ -64,8 +64,10 @@ Prérequis : Home Assistant **2025.6 ou ultérieur** et un adaptateur ou proxy B
 | --- | --- |
 | 💬 **Notifications** | Chaque notification Home Assistant s'affiche sur le sac, avec un titre en jaune en option. |
 | 🔤 **Texte lisible** | Texte court en grand et centré; texte long découpé en pages (toutes les 2,5 s) ou défilant. Accents français pris en charge. |
-| 🖼️ **Images et GIF** | PNG, JPG ou GIF animé, redimensionnés pour l'écran. |
-| 🌦️ **Météo** | Pictogramme (soleil, pluie, orage, neige…) et température à partir d'une entité `weather`. |
+| 🖼️ **Images, GIF et caméras** | PNG (avec transparence), JPG, GIF animé ou capture directe d'une entité `camera.*`, redimensionnés en 64×64. |
+| 🎨 **Icônes pixel-art** | 8 icônes 64×64 intégrées (`heart`, `warning`, `battery`, `bike`, `stop`, `coffee`, `check`, `smile`) avec couleur personnalisable. |
+| 📺 **Aperçu en direct** | Entité `image` affichant en temps réel le dernier GIF envoyé sur le sac, accompagnée d'une carte Lovelace dédiée (`custom:loy-backpack-card`). |
+| 🌦️ **Météo** | Pictogramme (soleil, pluie, orage, neige…) et température (°C ou °F) à partir d'une entité `weather`. |
 | 🔁 **Rotation** | Plusieurs messages qui s'enchaînent en boucle, envoyés en une fois. |
 | 🛵 **Clignotants** | Gauche, droite et feux de détresse pendant 20 s : pratique depuis une montre ou un bouton au guidon. |
 | 🍣 **Mode livraison** | Un sushi avec « Livraison », puis l'heure mise à jour chaque minute. |
@@ -77,11 +79,15 @@ Prérequis : Home Assistant **2025.6 ou ultérieur** et un adaptateur ou proxy B
 | Entité | Rôle |
 |---|---|
 | `notify.…_ecran` | Cible des notifications et des actions `loy_backpack.*` |
+| `image.…_apercu_de_l_ecran` | Aperçu en direct 64×64 du dernier GIF envoyé sur le sac |
 | `text.…_message` | Message à afficher (vide = animation d'origine) |
 | `switch.…_mode_livraison` | Mode livraison (sushi + heure) |
 | `button.…_clignotant_gauche` / `…_clignotant_droite` / `…_feux_de_detresse` | Clignotants pendant 20 s |
 | `button.…_remettre_l_animation` | Efface le message et remet l'animation d'origine |
-| `binary_sensor.…_a_portee` | Allumé quand un adaptateur ou un proxy voit le sac |
+| `binary_sensor.…_a_portee` | Diagnostic : allumé quand un adaptateur ou un proxy voit le sac |
+| `sensor.…_force_du_signal` | Diagnostic : puissance du signal Bluetooth (RSSI en dBm) |
+| `sensor.…_vu_pour_la_derniere_fois` | Diagnostic : horodatage de la dernière annonce Bluetooth |
+| `sensor.…_duree_du_dernier_transfert` | Diagnostic : durée du dernier transfert BLE (en secondes) |
 
 ## 🛠️ Actions
 
@@ -90,8 +96,9 @@ Toutes ciblent l'entité `notify.…_ecran` du sac.
 | Action | Champs principaux |
 | --- | --- |
 | `loy_backpack.afficher_texte` | `texte`, `titre`, `couleur`, `couleur_fond`, `duree`, `defilement` |
-| `loy_backpack.afficher_image` | `chemin` (PNG, JPG, GIF animé, dans un dossier autorisé comme `/config/www`), `duree` |
+| `loy_backpack.afficher_image` | `chemin` (PNG, JPG, GIF animé dans un dossier autorisé) ou `camera_entity_id` (`camera.*`), `duree` |
 | `loy_backpack.afficher_couleur` | `couleur`, `duree` : remplit l'écran d'une couleur |
+| `loy_backpack.afficher_icone` | `icone` (`heart`, `warning`, `battery`, `bike`, `stop`, `coffee`, `check`, `smile`), `couleur`, `duree` |
 | `loy_backpack.afficher_rotation` | `messages` (liste), `duree_page` |
 | `loy_backpack.afficher_meteo` | `entite` (`weather.…`), `texte`, `duree` |
 | `loy_backpack.clignotant` | `direction` : `gauche`, `droite` ou `detresse` |
@@ -109,7 +116,7 @@ action: notify.send_message
 target:
   entity_id: notify.ys0000000000_ecran
 data:
-  title: Cosmo Sushi
+  title: Livraison
   message: Commande prête !
 ```
 </details>
@@ -123,7 +130,7 @@ target:
   entity_id: notify.ys0000000000_ecran
 data:
   texte: Scooter à 12 %, pense à le recharger
-  titre: Steed-e
+  titre: Batterie
   couleur: [255, 0, 0]
   duree: 120
   defilement: true
@@ -131,7 +138,7 @@ data:
 </details>
 
 <details>
-<summary>Image ou GIF animé</summary>
+<summary>Image, GIF animé ou capture de caméra</summary>
 
 ```yaml
 action: loy_backpack.afficher_image
@@ -140,6 +147,28 @@ target:
 data:
   chemin: /config/www/sac/logo.gif
   duree: 0
+```
+
+```yaml
+action: loy_backpack.afficher_image
+target:
+  entity_id: notify.ys0000000000_ecran
+data:
+  camera_entity_id: camera.front_door
+  duree: 30
+```
+</details>
+
+<details>
+<summary>Icône pixel-art intégrée</summary>
+
+```yaml
+action: loy_backpack.afficher_icone
+target:
+  entity_id: notify.ys0000000000_ecran
+data:
+  icone: heart
+  duree: 30
 ```
 </details>
 
@@ -154,7 +183,7 @@ data:
   messages:
     - "Bus 7 | dans 4 min"
     - "{{ now().strftime('%H:%M') }}"
-    - "Cosmo Sushi | Commande prête"
+    - "Livraison | Commande prête"
   duree_page: 4
 ```
 </details>
@@ -167,8 +196,8 @@ action: loy_backpack.afficher_meteo
 target:
   entity_id: notify.ys0000000000_ecran
 data:
-  entite: weather.cannes
-  texte: Cannes
+  entite: weather.home
+  texte: Maison
   duree: 30
 ```
 </details>
@@ -199,6 +228,18 @@ conditions:
 Remplacez `ys0000000000` par l'identifiant de votre sac (visible dans le nom de ses entités).
 
 ## 🎨 Carte prête à l'emploi
+
+### Carte Lovelace intégrée (`custom:loy-backpack-card`)
+
+L'intégration enregistre automatiquement une carte dédiée avec aperçu en direct 64×64, saisie rapide de message + sélecteur de couleur, boutons de clignotants, raccourcis d'icônes pixel-art et bouton d'effacement :
+
+```yaml
+type: custom:loy-backpack-card
+entity: notify.ys0000000000_ecran
+title: LOY Backpack
+```
+
+### Alternative en cartes natives
 
 Uniquement des cartes natives : **Tableau de bord → ✏️ Modifier → + Ajouter une carte → Manuel**, puis collez le YAML (aussi dans [`examples/carte-dashboard.yaml`](examples/carte-dashboard.yaml)). Elle regroupe la portée, le mode livraison, les clignotants, le message libre et trois messages rapides.
 

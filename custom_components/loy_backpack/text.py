@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.components.text import TextEntity
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -18,9 +18,10 @@ from .const import (
     DEFAULT_TEXT_COLOR,
     DEFAULT_TITLE_COLOR,
     DOMAIN,
+    MAX_TEXT_ENTITY_LENGTH,
 )
 from .device import BackpackError
-from .entity import LoyEntity
+from .entity import LoyEntity, raise_backpack_error
 
 PARALLEL_UPDATES = 1
 
@@ -41,7 +42,7 @@ class LoyMessageText(LoyEntity, TextEntity, RestoreEntity):
     """
 
     _attr_native_min = 0
-    _attr_native_max = 255
+    _attr_native_max = MAX_TEXT_ENTITY_LENGTH
 
     def __init__(self, entry: LoyConfigEntry) -> None:
         super().__init__(entry.runtime_data, "message")
@@ -57,7 +58,7 @@ class LoyMessageText(LoyEntity, TextEntity, RestoreEntity):
 
     @property
     def native_value(self) -> str:
-        return self.backpack.last_message or ""
+        return (self.backpack.last_message or "")[:MAX_TEXT_ENTITY_LENGTH]
 
     async def async_set_value(self, value: str) -> None:
         options = self._entry.options
@@ -75,16 +76,12 @@ class LoyMessageText(LoyEntity, TextEntity, RestoreEntity):
                 )
             except ValueError as err:
                 raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="invalid_content",
-                translation_placeholders={"error": str(err)},
-            ) from err
+                    translation_domain=DOMAIN,
+                    translation_key="invalid_content",
+                    translation_placeholders={"error": str(err)},
+                ) from err
             await self.backpack.async_send_gif(
                 gif, options.get(CONF_DURATION, DEFAULT_DURATION), value.strip()
             )
         except BackpackError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="communication_error",
-                translation_placeholders={"error": str(err)},
-            ) from err
+            raise_backpack_error(err)

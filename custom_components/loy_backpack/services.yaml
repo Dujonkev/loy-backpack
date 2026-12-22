@@ -11,7 +11,7 @@ afficher_texte:
         text:
           multiline: true
     titre:
-      example: "Cosmo Sushi"
+      example: "Livraison"
       selector:
         text:
     couleur:
@@ -38,10 +38,14 @@ afficher_image:
       domain: notify
   fields:
     chemin:
-      required: true
       example: "/config/www/sac/logo.gif"
       selector:
         text:
+    camera_entity_id:
+      example: "camera.front_door"
+      selector:
+        entity:
+          domain: camera
     duree:
       selector:
         number:
@@ -58,6 +62,38 @@ afficher_couleur:
   fields:
     couleur:
       required: true
+      selector:
+        color_rgb:
+    duree:
+      selector:
+        number:
+          min: 0
+          max: 86400
+          unit_of_measurement: s
+          mode: box
+
+afficher_icone:
+  target:
+    entity:
+      integration: loy_backpack
+      domain: notify
+  fields:
+    icone:
+      required: true
+      default: heart
+      selector:
+        select:
+          translation_key: icone
+          options:
+            - heart
+            - warning
+            - battery
+            - bike
+            - stop
+            - coffee
+            - check
+            - smile
+    couleur:
       selector:
         color_rgb:
     duree:
@@ -110,7 +146,7 @@ afficher_rotation:
   fields:
     messages:
       required: true
-      example: '["Bus 7 | dans 4 min", "Cosmo Sushi | Commande prête"]'
+      example: '["Bus 7 | dans 4 min", "Livraison | Commande prête"]'
       selector:
         text:
           multiple: true
@@ -143,7 +179,7 @@ afficher_meteo:
       domain: notify
   fields:
     entite:
-      example: weather.cannes
+      example: weather.home
       selector:
         entity:
           domain: weather
@@ -155,13 +191,12 @@ afficher_meteo:
     temperature:
       selector:
         number:
-          min: -30
-          max: 50
+          min: -40
+          max: 130
           step: 0.5
-          unit_of_measurement: °C
           mode: box
     texte:
-      example: Cannes
+      example: Home
       selector:
         text:
     duree:

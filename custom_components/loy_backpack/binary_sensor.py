@@ -7,6 +7,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -28,13 +29,12 @@ class LoyPresenceSensor(LoyEntity, BinarySensorEntity):
     """Allumé quand un adaptateur ou un proxy Bluetooth voit le sac."""
 
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         address = self.backpack.address
-        self._attr_is_on = bluetooth.async_address_present(
-            self.hass, address, connectable=True
-        )
+        self._attr_is_on = bluetooth.async_address_present(self.hass, address, connectable=True)
 
         @callback
         def _seen(_info, _change) -> None:

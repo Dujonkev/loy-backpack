@@ -9,17 +9,28 @@
           "address": "Detected backpack"
         }
       },
+      "manual": {
+        "title": "Add backpack manually",
+        "description": "No backpack was detected over Bluetooth. Enter its Bluetooth MAC address (e.g. AA:BB:CC:DD:EE:FF).",
+        "data": {
+          "address": "Bluetooth MAC address",
+          "name": "Name (optional)"
+        }
+      },
       "bluetooth_confirm": {
         "title": "LED backpack found",
         "description": "Add {name} to Home Assistant?"
       },
       "reconfigure": {
         "title": "Replace the backpack",
-        "description": "Turn on the new backpack and close the LOY SPACE app. Entities and automations are kept.",
+        "description": "Turn on the new backpack and close the LOY SPACE app, or enter its Bluetooth MAC address. Entities and automations are kept.",
         "data": {
-          "address": "Detected backpack"
+          "address": "Backpack Bluetooth address"
         }
       }
+    },
+    "error": {
+      "invalid_address": "Invalid Bluetooth MAC address (expected format: AA:BB:CC:DD:EE:FF)."
     },
     "abort": {
       "already_configured": "This backpack is already configured.",
@@ -34,8 +45,8 @@
         "title": "Backpack settings",
         "data": {
           "duree": "Notification display time (0 = keep)",
-          "couleur_texte": "Text colour",
-          "couleur_titre": "Title colour"
+          "couleur_texte": "Text color",
+          "couleur_titre": "Title color"
         }
       }
     }
@@ -65,6 +76,22 @@
         "name": "In range"
       }
     },
+    "image": {
+      "apercu": {
+        "name": "Screen preview"
+      }
+    },
+    "sensor": {
+      "rssi": {
+        "name": "Signal strength"
+      },
+      "last_seen": {
+        "name": "Last seen"
+      },
+      "last_transfer_duration": {
+        "name": "Last transfer duration"
+      }
+    },
     "text": {
       "message": {
         "name": "Message"
@@ -90,12 +117,12 @@
           "description": "Small title at the top."
         },
         "couleur": {
-          "name": "Colour",
-          "description": "Text colour."
+          "name": "Color",
+          "description": "Text color."
         },
         "couleur_fond": {
           "name": "Background",
-          "description": "Background colour."
+          "description": "Background color."
         },
         "duree": {
           "name": "Duration",
@@ -109,11 +136,15 @@
     },
     "afficher_image": {
       "name": "Show image",
-      "description": "Show an image or animated GIF (resized to 64×64).",
+      "description": "Show an image, animated GIF, or camera snapshot (resized to 64×64).",
       "fields": {
         "chemin": {
           "name": "Path",
           "description": "Image file in an allowed folder, e.g. /config/www/…"
+        },
+        "camera_entity_id": {
+          "name": "Camera entity",
+          "description": "Camera entity to capture a live snapshot from."
         },
         "duree": {
           "name": "Duration",
@@ -122,12 +153,30 @@
       }
     },
     "afficher_couleur": {
-      "name": "Show colour",
-      "description": "Fill the screen with one colour.",
+      "name": "Show color",
+      "description": "Fill the screen with one color.",
       "fields": {
         "couleur": {
-          "name": "Colour",
-          "description": "Screen colour."
+          "name": "Color",
+          "description": "Screen color."
+        },
+        "duree": {
+          "name": "Duration",
+          "description": "Seconds before restoring the default animation (0 = keep)."
+        }
+      }
+    },
+    "afficher_icone": {
+      "name": "Show icon",
+      "description": "Show a built-in 64×64 pixel-art icon on the backpack screen.",
+      "fields": {
+        "icone": {
+          "name": "Icon",
+          "description": "Built-in icon to display."
+        },
+        "couleur": {
+          "name": "Color",
+          "description": "Custom RGB color (defaults to the icon's standard color)."
         },
         "duree": {
           "name": "Duration",
@@ -197,7 +246,7 @@
         },
         "temperature": {
           "name": "Temperature",
-          "description": "In °C."
+          "description": "Temperature value (uses Home Assistant's configured unit)."
         },
         "texte": {
           "name": "Text",
@@ -214,11 +263,26 @@
     "communication_error": {
       "message": "Cannot communicate with the backpack: {error}"
     },
+    "out_of_range": {
+      "message": "The backpack is out of Bluetooth range."
+    },
     "invalid_content": {
       "message": "This content cannot be shown on the backpack: {error}"
     },
     "path_not_allowed": {
       "message": "Path not allowed: {path} (add it to allowlist_external_dirs or put the image in /config/www)"
+    },
+    "image_source_required": {
+      "message": "Provide either an image file path or a camera entity."
+    },
+    "entity_not_found": {
+      "message": "Entity {entity} was not found."
+    },
+    "weather_source_required": {
+      "message": "Provide either a weather entity or a weather condition."
+    },
+    "invalid_temperature": {
+      "message": "Invalid temperature value: {value}."
     }
   },
   "selector": {
@@ -238,6 +302,18 @@
         "neige": "Snow",
         "brouillard": "Fog",
         "nuit": "Clear night"
+      }
+    },
+    "icone": {
+      "options": {
+        "heart": "Heart",
+        "warning": "Warning",
+        "battery": "Battery",
+        "bike": "Bike",
+        "stop": "Stop",
+        "coffee": "Coffee",
+        "check": "Check",
+        "smile": "Smile"
       }
     }
   }
