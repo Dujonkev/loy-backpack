@@ -38,6 +38,14 @@ def client():
         yield fake
 
 
+@pytest.fixture
+def present():
+    with patch(
+        "custom_components.loy_backpack.bluetooth.async_address_present", return_value=True
+    ) as mock:
+        yield mock
+
+
 async def _setup(hass, **options):
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id=ADDR, data={CONF_ADDRESS: ADDR}, options={**BASE, **options}
@@ -134,7 +142,7 @@ async def test_own_gif(hass, client, tmp_path):
     assert await hass.config_entries.async_remove(entry.entry_id)
 
 
-async def test_back_in_range(hass, client):
+async def test_back_in_range(hass, client, present):
     """Le sac rallumé reprend l'animation choisie."""
     seen, lost = [], []
     module = "custom_components.loy_backpack.bluetooth"
@@ -149,13 +157,24 @@ async def test_back_in_range(hass, client):
         ),
     ):
         entry = await _setup(hass, animation="star")
+    # Annonce rejouée au démarrage, sac absent : rien n'est envoyé.
+    present.return_value = False
     seen[0](_info(), None)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert client.writes == []
+    # Sac allumé après le démarrage : une seule fois.
+    present.return_value = True
+    seen[0](_info(), None)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    sent = len(client.writes)
+    assert client.writes[-1] == protocol.FINALIZE
+    seen[0](_info(), None)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(client.writes) == sent
     lost[0](_info())
     seen[0](_info(), None)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert client.writes[-1] == protocol.FINALIZE
+    assert len(client.writes) > sent
 
     # Message laissé affiché exprès : il n'est pas remplacé.
     backpack = entry.runtime_data

@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.7.1
+
+- **Correction** : l'animation par défaut est aussi envoyée quand le sac est allumé après un redémarrage de Home Assistant.
+
 ## 1.7.0
 
 - **Animation par défaut** : choisis dans **Configurer** ce que le sac affiche après chaque message : ton image, ton GIF ou une icône intégrée. L'image s'envoie directement depuis le téléphone ou l'ordinateur et elle est redimensionnée en 64×64.

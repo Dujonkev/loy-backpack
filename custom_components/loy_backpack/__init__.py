@@ -236,7 +236,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoyConfigEntry) -> bool:
 
     backpack.default_gif = await animation.async_load(hass, entry)
     entry.runtime_data = backpack
-    gone = False
+    # Pas encore vu : traité comme un sac éteint, pour lui remettre son animation à l'allumage.
+    gone = True
 
     @callback
     def _seen(
@@ -244,7 +245,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoyConfigEntry) -> bool:
     ) -> None:
         nonlocal gone
         backpack.update_advertisement(info)
-        if gone:
+        # Une annonce rejouée au démarrage ne prouve pas que le sac est là.
+        if gone and bluetooth.async_address_present(hass, address, connectable=True):
             # Rallumé ou revenu à portée : il montre sa propre animation, on remet la bonne.
             gone = False
             if backpack.revert_failed or (
