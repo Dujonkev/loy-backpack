@@ -16,6 +16,12 @@ NOTIFY_UUID = "0000fff1-0000-1000-8000-00805f9b34fb"
 CONF_DURATION = "duree"
 CONF_TEXT_COLOR = "couleur_texte"
 CONF_TITLE_COLOR = "couleur_titre"
+CONF_ANIMATION = "animation"
+CONF_ANIMATION_FILE = "fichier_animation"
+# Empreinte de l'image choisie : signale un changement d'image sans changement de choix.
+CONF_ANIMATION_ID = "empreinte_animation"
+ANIMATION_ORIGINAL = "sac"
+ANIMATION_FILE = "fichier"
 
 DEFAULT_DURATION = 30  # secondes ; 0 = le message reste affiché
 DEFAULT_TEXT_COLOR = [255, 255, 255]

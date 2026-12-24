@@ -70,6 +70,8 @@ class LoyBackpack:
         self._disconnect_gen: int = 0
         self._revert_cancel: CALLBACK_TYPE | None = None
         self._listeners: list[Callable[[], None]] = []
+        # Remplace l'animation enregistrée dans le sac, si elle est choisie dans les réglages.
+        self.default_gif: bytes | None = None
         self.last_message: str | None = None
         self.last_gif: bytes | None = None
         self.last_gif_updated: datetime | None = None
@@ -249,15 +251,20 @@ class LoyBackpack:
             self.last_transfer_duration = round(time.monotonic() - started, 2)
             self._schedule_disconnect()
 
+    def _gif_packets(self, gif: bytes) -> list[tuple[bytes, bool]]:
+        packets = protocol.build_image_packets(gif)
+        _LOGGER.debug("%s : envoi de %d octets (%d blocs)", self.name, len(gif), len(packets))
+        return [
+            (protocol.READY, True),
+            *((packet, True) for packet in packets),
+            (protocol.FINALIZE, True),
+        ]
+
     async def async_send_gif(
         self, gif: bytes, duration: float = 0, label: str | None = None
     ) -> None:
         """Affiche un GIF ; duration > 0 : retour à l'animation d'origine ensuite."""
-        packets = protocol.build_image_packets(gif)
-        _LOGGER.debug("%s : envoi de %d octets (%d blocs)", self.name, len(gif), len(packets))
-        await self._run(
-            [(protocol.READY, True)] + [(p, True) for p in packets] + [(protocol.FINALIZE, True)]
-        )
+        await self._run(self._gif_packets(gif))
         self.last_message = label
         self.last_gif = gif
         self.last_gif_updated = dt_util.utcnow()
@@ -265,11 +272,15 @@ class LoyBackpack:
         self._notify_listeners()
 
     async def async_clear(self) -> None:
-        """Remet l'animation par défaut du sac."""
-        await self._run([(protocol.CLEAR, True)])
+        """Remet l'animation par défaut : celle des réglages, sinon celle du sac."""
+        gif = self.default_gif
+        if gif is None:
+            await self._run([(protocol.CLEAR, True)])
+        else:
+            await self._run(self._gif_packets(gif))
         self._set_revert(0)
         self.last_message = None
-        self.last_gif = None
+        self.last_gif = gif
         self.last_gif_updated = dt_util.utcnow()
         self._notify_listeners()
 
@@ -280,6 +291,13 @@ class LoyBackpack:
             self._revert_cancel = None
         if duration and duration > 0:
             self._revert_cancel = async_call_later(self.hass, duration, self._revert)
+
+    async def async_try_default(self) -> None:
+        """Remet l'animation par défaut sans erreur visible si le sac est éteint ou loin."""
+        try:
+            await self.async_clear()
+        except BackpackError as err:
+            _LOGGER.debug("%s : animation par défaut non envoyée : %s", self.name, err)
 
     async def _revert(self, _now: Any = None) -> None:
         self._revert_cancel = None

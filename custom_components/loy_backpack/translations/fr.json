@@ -44,11 +44,21 @@
       "init": {
         "title": "Réglages du sac",
         "data": {
+          "animation": "Animation par défaut",
+          "fichier_animation": "Mon image ou mon GIF",
           "duree": "Durée d'affichage d'une notification (0 = reste affichée)",
           "couleur_texte": "Couleur du texte",
           "couleur_titre": "Couleur du titre"
+        },
+        "data_description": {
+          "animation": "Ce que le sac affiche après chaque message.",
+          "fichier_animation": "Facultatif. Il est redimensionné en 64×64 et remplace l'image précédente."
         }
       }
+    },
+    "error": {
+      "invalid_image": "Image illisible ou trop lourde. Essaie un PNG, un JPG ou un GIF plus court.",
+      "image_required": "Ajoute d'abord ton image ou ton GIF."
     }
   },
   "entity": {
@@ -328,6 +338,24 @@
     },
     "icone": {
       "options": {
+        "heart": "Cœur",
+        "warning": "Alerte",
+        "battery": "Batterie",
+        "bike": "Vélo",
+        "stop": "Stop",
+        "coffee": "Café",
+        "check": "Validation",
+        "smile": "Sourire",
+        "tree": "Sapin",
+        "gift": "Cadeau",
+        "snowflake": "Flocon",
+        "star": "Étoile"
+      }
+    },
+    "animation": {
+      "options": {
+        "sac": "Celle enregistrée dans le sac",
+        "fichier": "Mon image ou mon GIF",
         "heart": "Cœur",
         "warning": "Alerte",
         "battery": "Batterie",

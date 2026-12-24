@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.7.0
+
+- **Animation par défaut** : choisis dans **Configurer** ce que le sac affiche après chaque message : ton image, ton GIF ou une icône intégrée. L'image s'envoie directement depuis le téléphone ou l'ordinateur et elle est redimensionnée en 64×64.
+- L'animation choisie revient aussi quand le sac est rallumé ou de nouveau à portée de Home Assistant.
+- Sans réglage, rien ne change : le sac reprend l'animation enregistrée dans sa mémoire.
+
 ## 1.6.1
 
 - **Correction** : la carte se met à jour toute seule après une nouvelle version. Avant, le navigateur pouvait garder l'ancienne pendant des heures.

@@ -44,11 +44,21 @@
       "init": {
         "title": "Backpack settings",
         "data": {
+          "animation": "Default animation",
+          "fichier_animation": "My image or GIF",
           "duree": "Notification display time (0 = keep)",
           "couleur_texte": "Text color",
           "couleur_titre": "Title color"
+        },
+        "data_description": {
+          "animation": "What the backpack shows after each message.",
+          "fichier_animation": "Optional. It is resized to 64×64 and replaces the previous image."
         }
       }
+    },
+    "error": {
+      "invalid_image": "The image cannot be read or is too large. Try a PNG, a JPG or a shorter GIF.",
+      "image_required": "Add your image or GIF first."
     }
   },
   "entity": {
@@ -328,6 +338,24 @@
     },
     "icone": {
       "options": {
+        "heart": "Heart",
+        "warning": "Warning",
+        "battery": "Battery",
+        "bike": "Bike",
+        "stop": "Stop",
+        "coffee": "Coffee",
+        "check": "Check",
+        "smile": "Smile",
+        "tree": "Christmas tree",
+        "gift": "Gift",
+        "snowflake": "Snowflake",
+        "star": "Star"
+      }
+    },
+    "animation": {
+      "options": {
+        "sac": "The one stored in the backpack",
+        "fichier": "My image or GIF",
         "heart": "Heart",
         "warning": "Warning",
         "battery": "Battery",
