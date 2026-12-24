@@ -14,6 +14,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
+from . import animation
 from .const import (
     ATTR_BACKGROUND,
     ATTR_CAMERA,
@@ -33,6 +34,8 @@ from .const import (
     ATTR_TITLE,
     ATTR_WEATHER,
     CARD_URL_PATH,
+    CONF_ANIMATION,
+    CONF_ANIMATION_ID,
     DOMAIN,
     SERVICE_CLEAR,
     SERVICE_COUNTDOWN,
@@ -210,6 +213,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+def _animation_choice(entry: ConfigEntry) -> tuple[str | None, str | None]:
+    return entry.options.get(CONF_ANIMATION), entry.options.get(CONF_ANIMATION_ID)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: LoyConfigEntry) -> bool:
     address: str = entry.data[CONF_ADDRESS]
     name: str = entry.data.get(CONF_NAME) or entry.title
@@ -227,13 +234,47 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoyConfigEntry) -> bool:
     if last_info := bluetooth.async_last_service_info(hass, address, connectable=True):
         backpack.update_advertisement(last_info)
 
+    backpack.default_gif = await animation.async_load(hass, entry)
     entry.runtime_data = backpack
+    gone = False
 
     @callback
     def _seen(
         info: bluetooth.BluetoothServiceInfoBleak, _change: bluetooth.BluetoothChange
     ) -> None:
+        nonlocal gone
         backpack.update_advertisement(info)
+        if gone:
+            # Rallumé ou revenu à portée : il montre sa propre animation, on remet la bonne.
+            gone = False
+            if backpack.revert_failed or (
+                backpack.default_gif is not None and backpack.last_message is None
+            ):
+                entry.async_create_background_task(
+                    hass, backpack.async_try_default(), "loy_backpack animation"
+                )
+
+    @callback
+    def _lost(_info: bluetooth.BluetoothServiceInfoBleak) -> None:
+        nonlocal gone
+        gone = True
+
+    entry.async_on_unload(bluetooth.async_track_unavailable(hass, _lost, address, connectable=True))
+
+    chosen = _animation_choice(entry)
+
+    async def _options_updated(hass: HomeAssistant, entry: LoyConfigEntry) -> None:
+        """Affiche tout de suite la nouvelle animation choisie."""
+        nonlocal chosen
+        if (choice := _animation_choice(entry)) == chosen:
+            return
+        chosen = choice
+        backpack.default_gif = await animation.async_load(hass, entry)
+        entry.async_create_background_task(
+            hass, backpack.async_try_default(), "loy_backpack animation"
+        )
+
+    entry.async_on_unload(entry.add_update_listener(_options_updated))
 
     entry.async_on_unload(
         bluetooth.async_register_callback(
@@ -252,3 +293,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: LoyConfigEntry) -> bool
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await entry.runtime_data.async_shutdown()
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: LoyConfigEntry) -> None:
+    """Efface l'image choisie."""
+    await animation.async_remove(hass, entry.entry_id)

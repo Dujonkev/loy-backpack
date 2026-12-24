@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Any
 
@@ -9,6 +10,7 @@ from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_discovered_service_info,
 )
+from homeassistant.components.file_upload import process_uploaded_file
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -20,7 +22,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er, selector
 import voluptuous as vol
 
+from . import animation, protocol, render
 from .const import (
+    ANIMATION_FILE,
+    ANIMATION_ORIGINAL,
+    CONF_ANIMATION,
+    CONF_ANIMATION_FILE,
+    CONF_ANIMATION_ID,
     CONF_DURATION,
     CONF_TEXT_COLOR,
     CONF_TITLE_COLOR,
@@ -236,16 +244,64 @@ class LoyBackpackConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class LoyBackpackOptionsFlow(OptionsFlow):
-    """Réglages : durée d'affichage et couleurs par défaut."""
+    """Réglages : animation par défaut, durée d'affichage et couleurs."""
+
+    def _render_upload(self, file_id: str) -> bytes:
+        with process_uploaded_file(self.hass, file_id) as path:
+            return render.render_image_file(path)
+
+    async def _async_apply_animation(self, data: dict[str, Any]) -> str | None:
+        """Convertit et garde l'image envoyée ; renvoie l'erreur à afficher."""
+        file_id = data.pop(CONF_ANIMATION_FILE, None)
+        entry = self.config_entry
+        if file_id:
+            try:
+                gif = await self.hass.async_add_executor_job(self._render_upload, file_id)
+                protocol.build_image_packets(gif)
+            except ValueError:
+                return "invalid_image"
+            await animation.async_save(self.hass, entry.entry_id, gif)
+            # Envoyer une image suffit : pas besoin de la choisir aussi dans la liste.
+            data[CONF_ANIMATION] = ANIMATION_FILE
+            data[CONF_ANIMATION_ID] = hashlib.sha256(gif).hexdigest()[:12]
+            return None
+        if (
+            data.get(CONF_ANIMATION) == ANIMATION_FILE
+            and await animation.async_saved(self.hass, entry.entry_id) is None
+        ):
+            return "image_required"
+        if image_id := entry.options.get(CONF_ANIMATION_ID):
+            data[CONF_ANIMATION_ID] = image_id
+        return None
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        opts = dict(self.config_entry.options)
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        opts = self.config_entry.options
+            data = dict(user_input)
+            if error := await self._async_apply_animation(data):
+                errors["base"] = error
+                opts.update(data)
+            else:
+                return self.async_create_entry(data=data)
         return self.async_show_form(
             step_id="init",
+            errors=errors,
             data_schema=vol.Schema(
                 {
+                    vol.Required(
+                        CONF_ANIMATION,
+                        default=opts.get(CONF_ANIMATION, ANIMATION_ORIGINAL),
+                    ): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[ANIMATION_ORIGINAL, ANIMATION_FILE, *render.ICON_NAMES],
+                            translation_key="animation",
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                        )
+                    ),
+                    vol.Optional(CONF_ANIMATION_FILE): selector.FileSelector(
+                        selector.FileSelectorConfig(accept="image/*")
+                    ),
                     vol.Required(
                         CONF_DURATION,
                         default=opts.get(CONF_DURATION, DEFAULT_DURATION),

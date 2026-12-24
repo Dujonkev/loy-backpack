@@ -72,7 +72,8 @@ Prérequis : Home Assistant **2025.6 ou ultérieur** et un adaptateur ou proxy B
 | 🛵 **Clignotants** | Gauche, droite et feux de détresse pendant 20 s : pratique depuis une montre ou un bouton au guidon. |
 | 🍣 **Mode livraison** | Un sushi avec « Livraison », puis l'heure mise à jour chaque minute. |
 | ⌨️ **Message libre** | Tape un message dans le tableau de bord, il s'affiche sur le sac. |
-| ⏱️ **Retour automatique** | Après la durée choisie (30 s par défaut), le sac reprend son animation d'origine. |
+| ⏱️ **Retour automatique** | Après la durée choisie (30 s par défaut), le sac reprend son animation d'origine, ou celle que tu as choisie. |
+| 🖼️ **Animation par défaut** | Ton image, ton GIF ou une icône intégrée à la place de l'animation d'origine, à choisir dans les réglages. |
 
 ## 🧩 Entités
 
@@ -364,6 +365,8 @@ Avec **Configurer** sur l'intégration :
 
 | Réglage | Rôle |
 | --- | --- |
+| Animation par défaut | Ce que le sac affiche après chaque message : l'animation enregistrée dans le sac, une icône ou ton image |
+| Mon image ou mon GIF | Fichier à envoyer, redimensionné en 64×64. L'envoyer suffit à le choisir |
 | Durée d'affichage d'une notification | 30 s par défaut; `0` = reste affichée |
 | Couleur du texte | Couleur par défaut des messages |
 | Couleur du titre | Couleur par défaut des titres (jaune) |
@@ -371,6 +374,7 @@ Avec **Configurer** sur l'intégration :
 ## ⚠️ Limites et dépannage
 
 - **Portée** : le sac n'est joignable qu'à portée d'un adaptateur ou d'un proxy Bluetooth. En déplacement, Home Assistant ne le voit pas.
+- **Animation par défaut** : c'est Home Assistant qui l'envoie. Si le sac est rallumé loin de la maison, il montre l'animation enregistrée dans sa mémoire, qui se change avec LOY SPACE.
 - **Une seule connexion** : fermez l'appli LOY SPACE. Home Assistant libère la connexion 20 s après le dernier envoi pour que le téléphone puisse reprendre la main.
 - **Envoi qui échoue avec un proxy ESPHome** : les paquets font 243 octets; mettez le proxy à jour (connexions actives et MTU élevé).
 - **Luminosité** : son réglage n'est pas encore connu dans le protocole.
