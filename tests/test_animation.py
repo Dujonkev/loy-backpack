@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.util import dt as dt_util
 from PIL import Image
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.loy_backpack import protocol, render
 from custom_components.loy_backpack.const import DOMAIN
+from custom_components.loy_backpack.device import BackpackError
 
 from .test_integration import ADDR, FakeClient, _info
 
@@ -81,7 +87,8 @@ async def test_icon(hass, client):
     assert protocol.CLEAR not in client.writes
 
     await backpack.async_send_gif(render.render_color((255, 0, 0)), 30, "rouge")
-    await backpack._revert()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert backpack.last_message is None
     assert backpack.last_gif == render.render_icon("heart")
 
@@ -141,7 +148,7 @@ async def test_back_in_range(hass, client):
             side_effect=lambda _h, cb, *_a, **_k: lost.append(cb) or (lambda: None),
         ),
     ):
-        await _setup(hass, animation="star")
+        entry = await _setup(hass, animation="star")
     seen[0](_info(), None)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert client.writes == []
@@ -149,3 +156,24 @@ async def test_back_in_range(hass, client):
     seen[0](_info(), None)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert client.writes[-1] == protocol.FINALIZE
+
+    # Message laissé affiché exprès : il n'est pas remplacé.
+    backpack = entry.runtime_data
+    await backpack.async_send_gif(render.render_color((255, 0, 0)), 0, "rouge")
+    sent = len(client.writes)
+    lost[0](_info())
+    seen[0](_info(), None)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(client.writes) == sent
+
+    # Message terminé pendant l'absence : l'animation revient au retour du sac.
+    await backpack.async_send_gif(render.render_color((255, 0, 0)), 30, "rouge")
+    lost[0](_info())
+    with patch.object(backpack, "_run", AsyncMock(side_effect=BackpackError("loin"))):
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert backpack.revert_failed
+    seen[0](_info(), None)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert backpack.last_message is None
+    assert backpack.last_gif == render.render_icon("star")

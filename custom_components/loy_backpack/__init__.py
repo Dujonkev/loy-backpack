@@ -247,7 +247,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoyConfigEntry) -> bool:
         if gone:
             # Rallumé ou revenu à portée : il montre sa propre animation, on remet la bonne.
             gone = False
-            if backpack.default_gif is not None and backpack.last_message is None:
+            if backpack.revert_failed or (
+                backpack.default_gif is not None and backpack.last_message is None
+            ):
                 entry.async_create_background_task(
                     hass, backpack.async_try_default(), "loy_backpack animation"
                 )

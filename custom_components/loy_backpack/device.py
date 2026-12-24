@@ -72,6 +72,8 @@ class LoyBackpack:
         self._listeners: list[Callable[[], None]] = []
         # Remplace l'animation enregistrée dans le sac, si elle est choisie dans les réglages.
         self.default_gif: bytes | None = None
+        # Retour à l'animation raté (sac loin) : à refaire quand il revient.
+        self.revert_failed = False
         self.last_message: str | None = None
         self.last_gif: bytes | None = None
         self.last_gif_updated: datetime | None = None
@@ -286,6 +288,7 @@ class LoyBackpack:
 
     @callback
     def _set_revert(self, duration: float) -> None:
+        self.revert_failed = False
         if self._revert_cancel:
             self._revert_cancel()
             self._revert_cancel = None
@@ -304,4 +307,5 @@ class LoyBackpack:
         try:
             await self.async_clear()
         except BackpackError as err:
+            self.revert_failed = True
             _LOGGER.warning("%s : retour à l'animation impossible : %s", self.name, err)
