@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import hashlib
 import re
 from typing import Any
@@ -89,6 +90,25 @@ class LoyBackpackConfigFlow(ConfigFlow, domain=DOMAIN):
     """Assistant d'ajout."""
 
     VERSION = 1
+
+    @callback
+    def _async_save_and_abort(
+        self,
+        entry: ConfigEntry,
+        reason: str = "reconfigure_successful",
+        *,
+        data_updates: Mapping[str, Any] | None = None,
+        **changes: Any,
+    ) -> ConfigFlowResult:
+        """Enregistre les réglages, recharge et termine.
+
+        L'écouteur de mise à jour ne recharge pas dans ce cas : on le fait ici.
+        """
+        if data_updates is not None:
+            changes["data"] = {**entry.data, **data_updates}
+        self.hass.config_entries.async_update_entry(entry, **changes)
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_abort(reason=reason)
 
     def __init__(self) -> None:
         self._discovery: BluetoothServiceInfoBleak | None = None
@@ -193,7 +213,7 @@ class LoyBackpackConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(new_address, raise_on_progress=False)
                 self._abort_if_unique_id_configured()
                 _move_registry(self.hass, entry, entry.data[CONF_ADDRESS], new_address)
-                return self.async_update_reload_and_abort(
+                return self._async_save_and_abort(
                     entry,
                     unique_id=new_address,
                     title=new_title,
