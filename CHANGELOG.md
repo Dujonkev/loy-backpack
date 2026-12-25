@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.7.2
+
+- **Reconfigurer** : l'intégration se recharge avec la méthode demandée par les versions récentes de Home Assistant (plus d'avertissement dans les journaux).
+
 ## 1.7.1
 
 - **Correction** : l'animation par défaut est aussi envoyée quand le sac est allumé après un redémarrage de Home Assistant.
